@@ -39,7 +39,6 @@ import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
-import com.liferay.portal.kernel.util.StringBundler;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.hits.SearchHits;
@@ -190,10 +189,6 @@ public class AuditEventLocalServiceImpl extends AuditEventLocalServiceBaseImpl {
 		long companyId, String keywords, LinkedHashMap<String, Object> params,
 		int cur, int delta, String orderByField, boolean reverse) {
 
-		if (Validator.isNotNull(keywords)) {
-			keywords = StringBundler.concat("\"", keywords, "\"");
-		}
-
 		SearchResponse searchResponse = _searcher.search(
 			_getSearchRequest(
 				companyId, keywords, params, cur, delta, orderByField,
@@ -234,7 +229,9 @@ public class AuditEventLocalServiceImpl extends AuditEventLocalServiceBaseImpl {
 		SearchContext searchContext = new SearchContext();
 
 		searchContext.setCompanyId(companyId);
+		searchContext.setEnd(end);
 		searchContext.setSorts(sorts);
+		searchContext.setStart(start);
 
 		if (Validator.isNotNull(keywords)) {
 			searchContext.setKeywords(keywords);
@@ -271,51 +268,16 @@ public class AuditEventLocalServiceImpl extends AuditEventLocalServiceBaseImpl {
 	}
 
 	public int searchAuditEventsCount(long companyId, String keywords) {
-		Indexer<AuditEvent> indexer = IndexerRegistryUtil.nullSafeGetIndexer(
-			AuditEvent.class);
-
-		SearchContext searchContext = new SearchContext();
-
-		searchContext.setCompanyId(companyId);
-
-		if (Validator.isNotNull(keywords)) {
-			searchContext.setKeywords(keywords);
-		}
-
-		QueryConfig queryConfig = searchContext.getQueryConfig();
-
-		queryConfig.setHighlightEnabled(false);
-		queryConfig.setScoreEnabled(false);
-
-		try {
-			return (int)indexer.searchCount(searchContext);
-		}
-		catch (SearchException searchException) {
-			throw new RuntimeException(searchException);
-		}
+		return searchAuditEventsCount(companyId, keywords, null);
 	}
 
 	public int searchAuditEventsCount(
 		long companyId, String keywords, LinkedHashMap<String, Object> params) {
 
-		Indexer<AuditEvent> indexer = IndexerRegistryUtil.nullSafeGetIndexer(
-			AuditEvent.class);
+		SearchResponse searchResponse = _searcher.search(
+			_getSearchRequest(companyId, keywords, params, 0, 0, null, false));
 
-		SearchContext searchContext = new SearchContext();
-
-		_populateSearchContext(searchContext, companyId, keywords, params);
-
-		QueryConfig queryConfig = searchContext.getQueryConfig();
-
-		queryConfig.setHighlightEnabled(false);
-		queryConfig.setScoreEnabled(false);
-
-		try {
-			return (int)indexer.searchCount(searchContext);
-		}
-		catch (SearchException searchException) {
-			throw new RuntimeException(searchException);
-		}
+		return searchResponse.getTotalHits();
 	}
 
 	protected DynamicQuery buildDynamicQuery(
@@ -481,60 +443,112 @@ public class AuditEventLocalServiceImpl extends AuditEventLocalServiceBaseImpl {
 			return;
 		}
 
-		String eventType = (String)params.get(AuditField.EVENT_TYPE);
+		Object eventType = params.get(AuditField.EVENT_TYPE);
 
-		if (Validator.isNotNull(eventType)) {
-			searchContext.setAttribute(AuditField.EVENT_TYPE, eventType);
-		}
-
-		String userId = (String)params.get(AuditField.USER_ID);
-
-		if (Validator.isNotNull(userId)) {
+		if (eventType instanceof String[]) {
 			searchContext.setAttribute(
-				AuditField.USER_ID, Long.valueOf(userId));
+				AuditField.EVENT_TYPE, (String[])eventType);
+		}
+		else {
+			String eventTypeString = GetterUtil.getString(eventType);
+
+			if (Validator.isNotNull(eventTypeString)) {
+				searchContext.setAttribute(
+					AuditField.EVENT_TYPE, eventTypeString);
+			}
 		}
 
-		String userName = (String)params.get(Field.USER_NAME);
+		long userId = GetterUtil.getLong(params.get(AuditField.USER_ID));
+
+		if (userId > 0) {
+			searchContext.setAttribute(AuditField.USER_ID, userId);
+		}
+
+		String userName = GetterUtil.getString(params.get(Field.USER_NAME));
 
 		if (Validator.isNotNull(userName)) {
 			searchContext.setAttribute(Field.USER_NAME, userName);
 		}
 
-		String classPK = (String)params.get(AuditField.CLASS_PK);
+		String classPK = GetterUtil.getString(params.get(AuditField.CLASS_PK));
 
 		if (Validator.isNotNull(classPK)) {
 			searchContext.setAttribute(AuditField.CLASS_PK, classPK);
 		}
 
-		String className = (String)params.get(AuditField.CLASS_NAME);
+		Object shortClassName = params.get(AuditField.SHORT_CLASS_NAME);
 
-		if (Validator.isNotNull(className)) {
-			searchContext.setAttribute(AuditField.SHORT_CLASS_NAME, className);
+		if (shortClassName instanceof String[]) {
+			searchContext.setAttribute(
+				AuditField.SHORT_CLASS_NAME, (String[])shortClassName);
+		}
+		else {
+			String shortClassNameString = GetterUtil.getString(shortClassName);
+
+			if (Validator.isNotNull(shortClassNameString)) {
+				searchContext.setAttribute(
+					AuditField.SHORT_CLASS_NAME, shortClassNameString);
+			}
 		}
 
-		String clientIP = (String)params.get(AuditField.CLIENT_IP);
+		String className = GetterUtil.getString(
+			params.get(AuditField.CLASS_NAME));
+
+		if (Validator.isNotNull(className)) {
+			if (className.indexOf(StringPool.PERIOD) != -1) {
+				searchContext.setAttribute(AuditField.CLASS_NAME, className);
+			}
+			else {
+				searchContext.setAttribute(
+					AuditField.SHORT_CLASS_NAME, className);
+			}
+		}
+
+		String clientIP = GetterUtil.getString(
+			params.get(AuditField.CLIENT_IP));
 
 		if (Validator.isNotNull(clientIP)) {
 			searchContext.setAttribute(AuditField.CLIENT_IP, clientIP);
 		}
 
-		String clientHost = (String)params.get(AuditField.CLIENT_HOST);
+		String clientHost = GetterUtil.getString(
+			params.get(AuditField.CLIENT_HOST));
 
 		if (Validator.isNotNull(clientHost)) {
 			searchContext.setAttribute(AuditField.CLIENT_HOST, clientHost);
 		}
 
-		String serverName = (String)params.get(AuditField.SERVER_NAME);
+		String serverName = GetterUtil.getString(
+			params.get(AuditField.SERVER_NAME));
 
 		if (Validator.isNotNull(serverName)) {
 			searchContext.setAttribute(AuditField.SERVER_NAME, serverName);
 		}
 
-		String serverPort = (String)params.get(AuditField.SERVER_PORT);
+		int serverPort = GetterUtil.getInteger(
+			params.get(AuditField.SERVER_PORT));
 
-		if (Validator.isNotNull(serverPort)) {
-			searchContext.setAttribute(
-				AuditField.SERVER_PORT, Integer.valueOf(serverPort));
+		if (serverPort > 0) {
+			searchContext.setAttribute(AuditField.SERVER_PORT, serverPort);
+		}
+
+		String sessionID = GetterUtil.getString(
+			params.get(AuditField.SESSION_ID));
+
+		if (Validator.isNotNull(sessionID)) {
+			searchContext.setAttribute(AuditField.SESSION_ID, sessionID);
+		}
+
+		Object startDate = params.get(AuditField.START_DATE);
+
+		if (startDate instanceof Date) {
+			searchContext.setAttribute(AuditField.START_DATE, (Date)startDate);
+		}
+
+		Object endDate = params.get(AuditField.END_DATE);
+
+		if (endDate instanceof Date) {
+			searchContext.setAttribute(AuditField.END_DATE, (Date)endDate);
 		}
 	}
 

@@ -15,7 +15,6 @@
 package com.liferay.portal.security.audit.web.internal;
 
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
-import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.storage.model.AuditEvent;
 import com.liferay.portal.security.audit.storage.service.AuditEventLocalService;
 import com.liferay.portal.security.audit.web.internal.portlet.AuditField;
@@ -23,7 +22,6 @@ import com.liferay.portal.security.audit.web.internal.portlet.AuditField;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -41,25 +39,9 @@ public class AuditEventManagerUtil {
 		String clientIP, String serverName, String serverPort, Date startDate,
 		Date endDate, int cur, int delta) {
 
-		LinkedHashMap<String, Object> params = new LinkedHashMap<>();
-
-		params.put(AuditField.USER_ID, userId);
-
-		params.put(AuditField.USER_NAME, userName);
-
-		params.put(AuditField.CLASS_NAME, className);
-
-		params.put(AuditField.CLASS_PK, classPK);
-
-		params.put(AuditField.CLIENT_HOST, clientHost);
-
-		params.put(AuditField.CLIENT_IP, clientIP);
-
-		params.put(AuditField.EVENT_TYPE, eventType);
-
-		params.put(AuditField.SERVER_NAME, serverName);
-
-		params.put(AuditField.SERVER_PORT, serverPort);
+		LinkedHashMap<String, Object> params = _buildParams(
+			userId, userName, eventType, className, classPK, clientHost,
+			clientIP, serverName, serverPort, startDate, endDate);
 
 		BaseModelSearchResult<AuditEvent> result =
 			_auditEventLocalService.search(
@@ -74,66 +56,12 @@ public class AuditEventManagerUtil {
 		String clientIP, String serverName, String serverPort, Date startDate,
 		Date endDate) {
 
-		LinkedHashMap<String, Object> params = new LinkedHashMap<>();
-
-		params.put(AuditField.USER_ID, userId);
-
-		params.put(AuditField.USER_NAME, userName);
-
-		params.put(AuditField.CLASS_NAME, className);
-
-		params.put(AuditField.CLASS_PK, classPK);
-
-		params.put(AuditField.CLIENT_HOST, clientHost);
-
-		params.put(AuditField.CLIENT_IP, clientIP);
-
-		params.put(AuditField.EVENT_TYPE, eventType);
-
-		params.put(AuditField.SERVER_NAME, serverName);
-
-		params.put(AuditField.SERVER_PORT, serverPort);
+		LinkedHashMap<String, Object> params = _buildParams(
+			userId, userName, eventType, className, classPK, clientHost,
+			clientIP, serverName, serverPort, startDate, endDate);
 
 		return _auditEventLocalService.searchAuditEventsCount(
 			companyId, keywords, params);
-	}
-
-	public static String[] getEventTypes() {
-		Stream<AuditEvent> stream = _allAuditEvents.stream();
-
-		String[] eventTypes = stream.map(
-			AuditEvent::getEventType
-		).distinct(
-		).toArray(
-			String[]::new
-		);
-
-		return _addEmptyString(eventTypes);
-	}
-
-	public static String[] getResourceNames() {
-		Stream<AuditEvent> stream = _allAuditEvents.stream();
-
-		String[] resourceNames = stream.map(
-			AuditEvent::getClassName
-		).map(
-			resourceName -> Validator.isNotNull(resourceName) ?
-				resourceName.substring(resourceName.lastIndexOf('.') + 1) : ""
-		).distinct(
-		).toArray(
-			String[]::new
-		);
-
-		return _addEmptyString(resourceNames);
-	}
-
-	public static void setAllAuditEvents(long companyId) {
-		BaseModelSearchResult<AuditEvent> result =
-			_auditEventLocalService.search(
-				companyId, "", new LinkedHashMap<>(), -1, -1, "createDate",
-				true);
-
-		_allAuditEvents = result.getBaseModels();
 	}
 
 	@Reference(unbind = "-")
@@ -143,19 +71,34 @@ public class AuditEventManagerUtil {
 		_auditEventLocalService = auditEventLocalService;
 	}
 
-	private static String[] _addEmptyString(String[] auditEventFields) {
-		String[] finalAuditEventTypes = new String[auditEventFields.length + 1];
+	private static LinkedHashMap<String, Object> _buildParams(
+		String userId, String userName, String eventType, String className,
+		String classPK, String clientHost, String clientIP, String serverName,
+		String serverPort, Date startDate, Date endDate) {
 
-		finalAuditEventTypes[0] = "";
+		LinkedHashMap<String, Object> params = new LinkedHashMap<>();
 
-		System.arraycopy(
-			auditEventFields, 0, finalAuditEventTypes, 1,
-			auditEventFields.length);
+		params.put(AuditField.USER_ID, userId);
+		params.put(AuditField.USER_NAME, userName);
+		params.put(AuditField.CLASS_NAME, className);
+		params.put(AuditField.CLASS_PK, classPK);
+		params.put(AuditField.CLIENT_HOST, clientHost);
+		params.put(AuditField.CLIENT_IP, clientIP);
+		params.put(AuditField.EVENT_TYPE, eventType);
+		params.put(AuditField.SERVER_NAME, serverName);
+		params.put(AuditField.SERVER_PORT, serverPort);
 
-		return finalAuditEventTypes;
+		if (startDate != null) {
+			params.put(AuditField.START_DATE, startDate);
+		}
+
+		if (endDate != null) {
+			params.put(AuditField.END_DATE, endDate);
+		}
+
+		return params;
 	}
 
-	private static List<AuditEvent> _allAuditEvents;
 	private static AuditEventLocalService _auditEventLocalService;
 
 }

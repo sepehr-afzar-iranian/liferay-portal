@@ -17,12 +17,7 @@
 <%@ include file="/init.jsp" %>
 
 <%
-String referer = null;
-String refererRequest = (String)request.getAttribute(WebKeys.REFERER);
-
-if (Validator.isNotNull(refererRequest)) {
-	referer = refererRequest;
-}
+String referer = (String)request.getAttribute(WebKeys.REFERER);
 
 long auditEventId = ParamUtil.getLong(request, "auditEventId");
 
@@ -33,10 +28,12 @@ String eventTypeAction = StringPool.BLANK;
 if (auditEventId > 0) {
 	auditEvent = AuditEventLocalServiceUtil.fetchAuditEvent(auditEventId);
 
-	if (auditEvent != null) {
-		auditEvent = auditEvent.toEscapedModel();
+	if ((auditEvent != null) && (auditEvent.getCompanyId() != themeDisplay.getCompanyId())) {
+		auditEvent = null;
+	}
 
-		eventTypeAction = (String)PortalClassInvoker.invoke(new MethodKey(ClassResolverUtil.resolve("com.liferay.portal.kernel.security.permission.ResourceActionsUtil", PortalClassLoaderUtil.getClassLoader()), "getAction", HttpServletRequest.class, String.class), request, auditEvent.getEventType());
+	if (auditEvent != null) {
+		eventTypeAction = ResourceActionsUtil.getAction(request, auditEvent.getEventType());
 	}
 }
 %>
@@ -44,16 +41,16 @@ if (auditEventId > 0) {
 <clay:container-fluid
 	cssClass="widget-mode-detail-header"
 >
+	<liferay-ui:header
+		backURL='<%= Validator.isNotNull(referer) ? referer : "javascript:history.go(-1);" %>'
+		escapeXml="<%= true %>"
+		localizeTitle="<%= auditEvent == null %>"
+		title='<%= (auditEvent == null) ? "audit-event" : auditEvent.getEventType() + " (" + eventTypeAction + ")" %>'
+	/>
 
-<liferay-ui:header
-	backURL='<%= Validator.isNotNull(referer) ? referer : "javascript:history.go(-1);" %>'
-	escapeXml="<%= false %>"
-	localizeTitle="<%= auditEvent == null %>"
-	title='<%= (auditEvent == null) ? "audit-event" : auditEvent.getEventType() + " (" + eventTypeAction + ")" %>'
-/>
 	<c:choose>
 		<c:when test="<%= auditEvent == null %>">
-			<div class="portlet-msg-error">
+			<div class="alert alert-danger">
 				<liferay-ui:message key="the-event-could-not-be-found" />
 			</div>
 		</c:when>
@@ -62,175 +59,141 @@ if (auditEventId > 0) {
 				<div class="table-responsive">
 					<table class="table table-autofit">
 						<thead>
-						<tr>
-							<th class="table-cell-expand table-title">
-								<liferay-ui:message key="title" />
-							</th>
-							<th>
-								<liferay-ui:message key="value" />
-							</th>
-						</tr>
+							<tr>
+								<th class="table-cell-expand table-title">
+									<liferay-ui:message key="title" />
+								</th>
+								<th>
+									<liferay-ui:message key="value" />
+								</th>
+							</tr>
 						</thead>
 
 						<tbody>
-						<tr>
-							<td>
-								<liferay-ui:message key="event-id" />
-							</td>
-							<td>
-								<%= auditEvent.getAuditEventId() %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-<liferay-ui:message key="message" />
-							</td>
-							<td>
-								<%= Validator.isNotNull(auditEvent.getMessage()) ? auditEvent.getMessage() : LanguageUtil.get(request, "none") %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="create-date" />
-							</td>
-							<td>
-								<%= dateFormatDateTime.format(auditEvent.getCreateDate()) %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="resource-id" />
-							</td>
-							<td>
-								<%= auditEvent.getClassPK() %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="resource-name" />
-							</td>
-							<td>
-								<%= auditEvent.getClassName() %>
-								(<%= (String)PortalClassInvoker.invoke(new MethodKey(ClassResolverUtil.resolve("com.liferay.portal.kernel.security.permission.ResourceActionsUtil", PortalClassLoaderUtil.getClassLoader()), "getModelResource", HttpServletRequest.class, String.class), request, auditEvent.getClassName()) %>
-								)
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="resource-action" />
-							</td>
-							<td>
-								<%= auditEvent.getEventType() %>
+							<tr>
+								<td><liferay-ui:message key="event-id" /></td>
+								<td><%= auditEvent.getAuditEventId() %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="message" /></td>
+								<td><%= Validator.isNotNull(auditEvent.getMessage()) ? HtmlUtil.escape(auditEvent.getMessage()) : LanguageUtil.get(request, "none") %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="create-date" /></td>
+								<td><%= (auditEvent.getCreateDate() != null) ? dateFormatDateTime.format(auditEvent.getCreateDate()) : LanguageUtil.get(request, "none") %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="resource-id" /></td>
+								<td><%= HtmlUtil.escape(auditEvent.getClassPK()) %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="resource-name" /></td>
+								<td>
+									<%= HtmlUtil.escape(auditEvent.getClassName()) %>
+									(<%= HtmlUtil.escape(ResourceActionsUtil.getModelResource(request, auditEvent.getClassName())) %>)
+								</td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="resource-action" /></td>
+								<td>
+									<%= HtmlUtil.escape(auditEvent.getEventType()) %>
+									(<%= HtmlUtil.escape(eventTypeAction) %>)
+								</td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="user-id" /></td>
+								<td><%= auditEvent.getUserId() %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="user-name" /></td>
+								<td><%= HtmlUtil.escape(auditEvent.getUserName()) %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="client-host" /></td>
+								<td><%= Validator.isNotNull(auditEvent.getClientHost()) ? HtmlUtil.escape(auditEvent.getClientHost()) : LanguageUtil.get(request, "none") %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="client-ip" /></td>
+								<td><%= Validator.isNotNull(auditEvent.getClientIP()) ? HtmlUtil.escape(auditEvent.getClientIP()) : LanguageUtil.get(request, "none") %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="server-name" /></td>
+								<td><%= Validator.isNotNull(auditEvent.getServerName()) ? HtmlUtil.escape(auditEvent.getServerName()) : LanguageUtil.get(request, "none") %></td>
+							</tr>
+							<tr>
+								<td><liferay-ui:message key="additional-information" /></td>
+								<td style="direction: ltr; text-align: left;">
 
-								(<%= eventTypeAction %>)
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="user-id" />
-							</td>
-							<td>
-								<%= auditEvent.getUserId() %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="user-name" />
-							</td>
-							<td>
-								<%= auditEvent.getUserName() %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="client-host" />
-							</td>
-							<td>
-								<%= Validator.isNotNull(auditEvent.getClientHost()) ? auditEvent.getClientHost() : LanguageUtil.get(request, "none") %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="client-ip" />
-							</td>
-							<td>
-								<%= Validator.isNotNull(auditEvent.getClientIP()) ? auditEvent.getClientIP() : LanguageUtil.get(request, "none") %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<liferay-ui:message key="server-name" />
-							</td>
-							<td>
-								<%= Validator.isNotNull(auditEvent.getServerName()) ? auditEvent.getServerName() : LanguageUtil.get(request, "none") %>
-							</td>
-						</tr>
-						<tr>
-							<td>
-<liferay-ui:message key="additional-information" />
-							</td>
-							<td style="text-align: left; direction: ltr;">
-								<% if (Validator.isNotNull(auditEvent.getAdditionalInfo())) {
-										String str = auditEvent.getAdditionalInfo();
+									<%
+									String additionalInfo = auditEvent.getAdditionalInfo();
+									%>
 
-										String str1 = HtmlUtil.unescape(str);
-%>
-
-										<c:if test="<%= Validator.isNotNull(str1) %>">
+									<c:choose>
+										<c:when test='<%= Validator.isNotNull(additionalInfo) && !"null".equals(additionalInfo) %>'>
 
 											<%
-											JSONObject additionalInfoJSON = JSONFactoryUtil.createJSONObject(str1);
+											try {
+												JSONObject additionalInfoJSONObject = JSONFactoryUtil.createJSONObject(additionalInfo);
 
-											for (String key : additionalInfoJSON.keySet()) {
-												if (key.equals("attributes")) {
-													JSONArray attributes = additionalInfoJSON.getJSONArray("attributes");
-
-													for (int i = 0; i < attributes.length(); i++) {
-														JSONObject attributeObj = attributes.getJSONObject(i);
+												for (String key : additionalInfoJSONObject.keySet()) {
 											%>
 
-													<table class="table">
-														<tr>
-															<td><%= attributeObj.getString("name") %></td>
-															<td><%= attributeObj.getString("oldValue") %> -> <%= attributeObj.getString("newValue") %></td>
-														</tr>
-													</table>
+													<c:choose>
+														<c:when test='<%= "attributes".equals(key) %>'>
+
+															<%
+															JSONArray attributes = additionalInfoJSONObject.getJSONArray("attributes");
+															%>
+
+															<c:if test="<%= attributes != null %>">
+
+																<%
+																for (int i = 0; i < attributes.length(); i++) {
+																	JSONObject attributeObj = attributes.getJSONObject(i);
+																%>
+
+																	<table class="table table-sm">
+																		<tr>
+																			<td><%= HtmlUtil.escape(attributeObj.getString("name")) %></td>
+																			<td><%= HtmlUtil.escape(attributeObj.getString("oldValue")) %> &rarr; <%= HtmlUtil.escape(attributeObj.getString("newValue")) %></td>
+																		</tr>
+																	</table>
+
+																<%
+																}
+																%>
+
+															</c:if>
+														</c:when>
+														<c:otherwise>
+															<table class="table table-sm">
+																<tr>
+																	<td><%= HtmlUtil.escape(key) %></td>
+																	<td><%= HtmlUtil.escape(additionalInfoJSONObject.getString(key)) %></td>
+																</tr>
+															</table>
+														</c:otherwise>
+													</c:choose>
 
 											<%
 												}
 											}
-											else {
+											catch (Exception exception) {
 											%>
 
-												<table class="table">
-													<tr>
-														<td><%= key %>
-														</td>
-														<td><%= additionalInfoJSON.getString(key) %>
-														</td>
-													</tr>
-												</table>
+												<pre><%= HtmlUtil.escape(additionalInfo) %></pre>
 
 											<%
-												}
 											}
 											%>
 
-										</c:if>
-
-									<%
-									}
-									else {
-									%>
-
-									<%= LanguageUtil.get(request, "none") %>
-
-									<%
-									}
-									%>
-
-							</td>
-						</tr>
+										</c:when>
+										<c:otherwise>
+											<%= LanguageUtil.get(request, "none") %>
+										</c:otherwise>
+									</c:choose>
+								</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>

@@ -48,39 +48,48 @@ public class AuditEventModelDocumentContributor
 
 			document.addKeyword(Field.CLASS_PK, auditEvent.getClassPK());
 
-			document.addKeyword(
+			document.addKeywordSortable(
 				AuditField.CLASS_NAME, auditEvent.getClassName());
 
-			document.addKeyword(
+			document.addKeywordSortable(
 				AuditField.SHORT_CLASS_NAME,
 				_getShortClassName(auditEvent.getClassName()));
 
-			document.addNumber(Field.USER_ID, auditEvent.getUserId());
+			document.addNumberSortable(Field.USER_ID, auditEvent.getUserId());
 
 			String userName = portal.getUserName(
 				auditEvent.getUserId(), auditEvent.getUserName());
 
+			document.addKeywordSortable(Field.USER_NAME, userName);
 			document.addKeyword(Field.USER_NAME, userName, true);
 
 			document.addKeyword(Field.COMPANY_ID, auditEvent.getCompanyId());
 
 			document.addDate(Field.CREATE_DATE, auditEvent.getCreateDate());
 
-			document.addKeyword(
+			document.addKeywordSortable(
 				AuditField.EVENT_TYPE, auditEvent.getEventType());
 
-			document.addText(AuditField.MESSAGE, auditEvent.getMessage());
+			document.addTextSortable(
+				AuditField.MESSAGE, auditEvent.getMessage());
 
-			document.addKeyword(
+			document.addKeywordSortable(
 				AuditField.CLIENT_HOST, auditEvent.getClientHost());
 
-			document.addKeyword(AuditField.CLIENT_IP, auditEvent.getClientIP());
+			document.addKeywordSortable(
+				AuditField.CLIENT_IP, auditEvent.getClientIP());
 
-			document.addKeyword(
+			document.addKeywordSortable(
 				AuditField.SERVER_NAME, auditEvent.getServerName());
 
-			document.addNumber(
+			document.addNumberSortable(
 				AuditField.SERVER_PORT, auditEvent.getServerPort());
+
+			document.addKeywordSortable(
+				AuditField.SESSION_ID, auditEvent.getSessionID());
+
+			document.addText(
+				AuditField.ADDITIONAL_INFO, auditEvent.getAdditionalInfo());
 		}
 		catch (Exception exception) {
 			if (_log.isDebugEnabled()) {
