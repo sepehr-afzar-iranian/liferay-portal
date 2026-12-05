@@ -1,0 +1,27 @@
+{
+	"dependencies": {
+		"@clayui/alert": "3.5.0",
+		"@clayui/badge": "3.2.0",
+		"@clayui/button": "3.5.0",
+		"@clayui/drop-down": "3.8.0",
+		"@clayui/empty-state": "3.2.0",
+		"@clayui/form": "3.12.0",
+		"@clayui/icon": "3.1.0",
+		"@clayui/label": "3.4.0",
+		"@clayui/loading-indicator": "3.2.0",
+		"@clayui/management-toolbar": "3.2.3",
+		"@clayui/modal": "3.8.0",
+		"@clayui/pagination-bar": "3.2.0",
+		"@clayui/table": "3.1.0",
+		"frontend-js-web": "*",
+		"prop-types": "15.7.2",
+		"react": "16.12.0"
+	},
+	"name": "portal-security-audit-web",
+	"scripts": {
+		"build": "liferay-npm-scripts build",
+		"checkFormat": "liferay-npm-scripts check",
+		"format": "liferay-npm-scripts fix"
+	},
+	"version": "1.0.0"
+}

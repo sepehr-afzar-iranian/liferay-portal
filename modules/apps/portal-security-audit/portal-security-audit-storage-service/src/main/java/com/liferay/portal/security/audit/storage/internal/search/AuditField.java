@@ -19,11 +19,15 @@ import com.liferay.portal.kernel.search.Field;
 /** @author Mohammad Mehdi Tamehri */
 public class AuditField extends Field {
 
+	public static final String ADDITIONAL_INFO = "additionalInfo";
+
 	public static final String CLASS_NAME = "className";
 
 	public static final String CLIENT_HOST = "clientHost";
 
 	public static final String CLIENT_IP = "clientIP";
+
+	public static final String END_DATE = "endDate";
 
 	public static final String EVENT_TYPE = "eventType";
 
@@ -36,6 +40,8 @@ public class AuditField extends Field {
 	public static final String SESSION_ID = "sessionID";
 
 	public static final String SHORT_CLASS_NAME = "shortClassName";
+
+	public static final String START_DATE = "startDate";
 
 	public AuditField(String name) {
 		super(name);
