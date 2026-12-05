@@ -69,7 +69,7 @@ public class AuditFacetHelper {
 				).put(
 					"value", item.get("value")
 				));
-		}ccc
+		}
 
 		JSONArray resourceNamesJSONArray = JSONFactoryUtil.createJSONArray();
 
