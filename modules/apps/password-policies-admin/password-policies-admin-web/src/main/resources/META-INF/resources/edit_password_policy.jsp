@@ -25,6 +25,8 @@ if (passwordPolicy == null) {
 	passwordPolicy = new PasswordPolicyImpl();
 
 	passwordPolicy.setNew(true);
+	passwordPolicy.setLockout(true);
+	passwordPolicy.setMinSymbols(1);
 }
 
 boolean defaultPolicy = BeanParamUtil.getBoolean(passwordPolicy, request, "defaultPolicy");
