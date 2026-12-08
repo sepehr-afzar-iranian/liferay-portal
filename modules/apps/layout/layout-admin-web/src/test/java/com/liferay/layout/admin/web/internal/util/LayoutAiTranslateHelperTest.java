@@ -180,6 +180,17 @@ public class LayoutAiTranslateHelperTest {
 	}
 
 	@Test
+	public void testGetEditableTypesFindsEditableInFreeMarkerTag() {
+		Map<String, String> types = LayoutAiTranslateHelper.getEditableTypes(
+			"<${configuration.headingLevel} class=\"component-heading\" " +
+				"data-lfr-editable-id=\"element-text\" " +
+					"data-lfr-editable-type=\"text\">Heading Example" +
+						"</${configuration.headingLevel}>");
+
+		Assert.assertEquals("text", types.get("element-text"));
+	}
+
+	@Test
 	public void testParseEditableKeyKeepsColonsInId() {
 		Assert.assertArrayEquals(
 			new String[] {"12", "a:b"},

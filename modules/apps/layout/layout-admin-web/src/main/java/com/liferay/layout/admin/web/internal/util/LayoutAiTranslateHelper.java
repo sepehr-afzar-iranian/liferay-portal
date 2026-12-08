@@ -143,7 +143,13 @@ public class LayoutAiTranslateHelper {
 	public static Map<String, String> getEditableTypes(String html) {
 		Map<String, String> types = new LinkedHashMap<>();
 
-		Document document = Jsoup.parseBodyFragment(html);
+		// Stored fragment HTML is a FreeMarker template; a tag named by an
+		// expression (<${configuration.headingLevel}>) is not a tag to jsoup
+
+		Matcher matcher = _freeMarkerTagPattern.matcher(html);
+
+		Document document = Jsoup.parseBodyFragment(
+			matcher.replaceAll("<$1div"));
 
 		for (Element element :
 				document.select("lfr-editable,*[data-lfr-editable-id]")) {
@@ -316,6 +322,8 @@ public class LayoutAiTranslateHelper {
 	private static final List<String> _TRANSLATABLE_TYPES = Arrays.asList(
 		"link", "rich-text", "text");
 
+	private static final Pattern _freeMarkerTagPattern = Pattern.compile(
+		"<(/?)\\$\\{[^}]*\\}");
 	private static final Pattern _tagPattern = Pattern.compile(
 		"<(/?)([a-zA-Z][a-zA-Z0-9-]*)");
 
