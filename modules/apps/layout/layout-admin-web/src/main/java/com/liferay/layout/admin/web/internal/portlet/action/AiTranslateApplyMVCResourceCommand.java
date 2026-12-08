@@ -38,7 +38,6 @@ import com.liferay.portal.kernel.util.WebKeys;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +75,9 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 		JSONObject jsonObject = null;
 
 		try {
+			AiTranslateCollectMVCResourceCommand.checkCSRFToken(
+				resourceRequest);
+
 			jsonObject = _apply(resourceRequest, themeDisplay);
 		}
 		catch (Exception exception) {
@@ -130,31 +132,23 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 			_aiTranslateLayoutItemsCollector.collect(
 				layout, sourceLanguageId, targetLanguageId);
 
+		Map<String, String> appliedItems =
+			LayoutAiTranslateHelper.filterAppliedItems(
+				issuedKeys, missingItems, itemsJSONObject);
+
+		int skipped = itemsJSONObject.length() - appliedItems.size();
+
 		Map<String, String> settingsItems = new LinkedHashMap<>();
 		Map<Long, Map<String, String>> fragmentItems = new HashMap<>();
 
-		int skipped = 0;
+		for (Map.Entry<String, String> appliedEntry :
+				appliedItems.entrySet()) {
 
-		Iterator<String> iterator = itemsJSONObject.keys();
-
-		while (iterator.hasNext()) {
-			String key = iterator.next();
-
-			String text = itemsJSONObject.getString(key);
-			String sourceText = missingItems.get(key);
+			String key = appliedEntry.getKey();
+			String text = appliedEntry.getValue();
 
 			String[] editableKey = LayoutAiTranslateHelper.parseEditableKey(
 				key);
-
-			if (!issuedKeys.contains(key) || (sourceText == null) ||
-				Validator.isBlank(text) ||
-				((editableKey != null) &&
-				 !LayoutAiTranslateHelper.sameTagSkeleton(sourceText, text))) {
-
-				skipped++;
-
-				continue;
-			}
 
 			if (editableKey == null) {
 				settingsItems.put(key, text);

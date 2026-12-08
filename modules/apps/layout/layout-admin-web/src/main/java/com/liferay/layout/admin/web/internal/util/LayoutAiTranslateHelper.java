@@ -21,14 +21,17 @@ import com.liferay.portal.kernel.util.Validator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
@@ -109,6 +112,34 @@ public class LayoutAiTranslateHelper {
 		items.put(key, sourceText);
 	}
 
+	public static Map<String, String> filterAppliedItems(
+		Set<String> issuedKeys, Map<String, String> missingItems,
+		JSONObject itemsJSONObject) {
+
+		Map<String, String> appliedItems = new LinkedHashMap<>();
+
+		Iterator<String> iterator = itemsJSONObject.keys();
+
+		while (iterator.hasNext()) {
+			String key = iterator.next();
+
+			Object value = itemsJSONObject.get(key);
+			String sourceText = missingItems.get(key);
+
+			if (!issuedKeys.contains(key) || (sourceText == null) ||
+				!(value instanceof String) || Validator.isNull((String)value) ||
+				(key.startsWith("f:") &&
+				 !sameTagSkeleton(sourceText, (String)value))) {
+
+				continue;
+			}
+
+			appliedItems.put(key, (String)value);
+		}
+
+		return appliedItems;
+	}
+
 	public static Map<String, String> getEditableTypes(String html) {
 		Map<String, String> types = new LinkedHashMap<>();
 
@@ -185,11 +216,54 @@ public class LayoutAiTranslateHelper {
 	}
 
 	public static boolean sameTagSkeleton(String source, String translated) {
-		return _getTags(
+		if (!_getTags(
+				source
+			).equals(
+				_getTags(translated)
+			)) {
+
+			return false;
+		}
+
+		return _getElementSignatures(
 			source
 		).equals(
-			_getTags(translated)
+			_getElementSignatures(translated)
 		);
+	}
+
+	private static List<String> _getElementSignatures(String html) {
+		List<String> signatures = new ArrayList<>();
+
+		Document document = Jsoup.parseBodyFragment(html);
+
+		Element bodyElement = document.body();
+
+		for (Element element : bodyElement.getAllElements()) {
+			if (element == bodyElement) {
+				continue;
+			}
+
+			StringBuilder sb = new StringBuilder(element.tagName());
+
+			for (Attribute attribute : element.attributes()) {
+
+				// alt and title are human-readable text the AI translates
+
+				if (_TRANSLATABLE_ATTRIBUTES.contains(attribute.getKey())) {
+					sb.append(' ');
+					sb.append(attribute.getKey());
+				}
+				else {
+					sb.append(' ');
+					sb.append(attribute.html());
+				}
+			}
+
+			signatures.add(sb.toString());
+		}
+
+		return signatures;
 	}
 
 	private static String _getSourceText(
@@ -235,6 +309,9 @@ public class LayoutAiTranslateHelper {
 
 		return tags;
 	}
+
+	private static final List<String> _TRANSLATABLE_ATTRIBUTES = Arrays.asList(
+		"alt", "title");
 
 	private static final List<String> _TRANSLATABLE_TYPES = Arrays.asList(
 		"link", "rich-text", "text");

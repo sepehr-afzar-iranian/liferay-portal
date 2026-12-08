@@ -456,6 +456,18 @@ public class MillerColumnsDisplayContext {
 		return languageDirection;
 	}
 
+	private boolean _isAiTranslateEnabled() {
+
+		// Asked once per request: the check scans bundles and runs per page row
+
+		if (_aiTranslateEnabled == null) {
+			_aiTranslateEnabled = AiTranslateLayoutItemsCollector.isEnabled(
+				_themeDisplay.getUserId());
+		}
+
+		return _aiTranslateEnabled;
+	}
+
 	private JSONArray _getLayoutActionsJSONArray(Layout layout)
 		throws Exception {
 
@@ -614,9 +626,8 @@ public class MillerColumnsDisplayContext {
 				));
 		}
 
-		if (AiTranslateLayoutItemsCollector.isEnabled(
-				_themeDisplay.getUserId()) &&
-			_layoutsAdminDisplayContext.isShowConfigureAction(layout)) {
+		if (_layoutsAdminDisplayContext.isShowConfigureAction(layout) &&
+			_isAiTranslateEnabled()) {
 
 			PortletURL translateLayoutURL =
 				_liferayPortletResponse.createRenderURL();
@@ -798,6 +809,7 @@ public class MillerColumnsDisplayContext {
 		return jsonArray;
 	}
 
+	private Boolean _aiTranslateEnabled;
 	private final HttpServletRequest _httpServletRequest;
 	private final LayoutsAdminDisplayContext _layoutsAdminDisplayContext;
 	private final LiferayPortletResponse _liferayPortletResponse;

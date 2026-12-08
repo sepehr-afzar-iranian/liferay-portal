@@ -29,11 +29,14 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.JSONPortletResponseUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCResourceCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
+import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PrefsPropsUtil;
+import com.liferay.portal.kernel.util.ResourceBundleUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 
 import java.util.HashSet;
@@ -70,6 +73,8 @@ public class AiTranslateCollectMVCResourceCommand
 		JSONObject jsonObject = null;
 
 		try {
+			checkCSRFToken(resourceRequest);
+
 			jsonObject = _collect(resourceRequest, themeDisplay);
 		}
 		catch (Exception exception) {
@@ -79,6 +84,17 @@ public class AiTranslateCollectMVCResourceCommand
 
 		JSONPortletResponseUtil.writeJSON(
 			resourceRequest, resourceResponse, jsonObject);
+	}
+
+	// Resource requests skip the portlet container's p_auth check, and both
+	// commands change state (session and page), so check the token here
+
+	protected static void checkCSRFToken(ResourceRequest resourceRequest)
+		throws PortalException {
+
+		AuthTokenUtil.checkCSRFToken(
+			PortalUtil.getHttpServletRequest(resourceRequest),
+			AiTranslateCollectMVCResourceCommand.class.getName());
 	}
 
 	protected static String getErrorMessage(
@@ -94,7 +110,10 @@ public class AiTranslateCollectMVCResourceCommand
 
 		if (exception.getClass() == PortalException.class) {
 			return LanguageUtil.get(
-				themeDisplay.getLocale(), exception.getMessage());
+				ResourceBundleUtil.getBundle(
+					"content.Language", themeDisplay.getLocale(),
+					AiTranslateCollectMVCResourceCommand.class),
+				exception.getMessage());
 		}
 
 		_log.error(exception, exception);

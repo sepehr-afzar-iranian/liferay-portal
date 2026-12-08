@@ -18,10 +18,13 @@ import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -106,6 +109,64 @@ public class LayoutAiTranslateHelperTest {
 			items, "s:name", map, Locale.US, _FA_IR);
 
 		Assert.assertTrue(items.isEmpty());
+	}
+
+	@Test
+	public void testFilterAppliedItemsKeepsOnlyValidItems() throws Exception {
+		Set<String> issuedKeys = new HashSet<>(
+			Arrays.asList(
+				"f:7:body", "f:7:cta", "f:7:head", "s:description", "s:name",
+				"s:title"));
+
+		Map<String, String> missingItems = new HashMap<>();
+
+		missingItems.put("f:7:body", "<p>Hi</p>");
+		missingItems.put("f:7:cta", "Go");
+		missingItems.put("f:7:head", "<b>Hi</b>");
+		missingItems.put("s:description", "Desc");
+		missingItems.put("s:name", "About");
+
+		JSONObject itemsJSONObject = JSONFactoryUtil.createJSONObject(
+			"{\"f:7:body\":\"سلام\",\"f:7:cta\":{\"a\":1}," +
+				"\"f:7:head\":\"<b>سلام</b>\",\"s:bogus\":\"x\"," +
+					"\"s:description\":\"  \",\"s:name\":\"درباره\"," +
+						"\"s:title\":\"عنوان\"}");
+
+		// body drops markup, cta is not a string, bogus was never issued,
+		// description is blank, title is no longer missing
+
+		Map<String, String> expected = new HashMap<>();
+
+		expected.put("f:7:head", "<b>سلام</b>");
+		expected.put("s:name", "درباره");
+
+		Assert.assertEquals(
+			expected,
+			LayoutAiTranslateHelper.filterAppliedItems(
+				issuedKeys, missingItems, itemsJSONObject));
+	}
+
+	@Test
+	public void testSameTagSkeletonAllowsTranslatedAltAndTitle() {
+		Assert.assertTrue(
+			LayoutAiTranslateHelper.sameTagSkeleton(
+				"<img alt=\"cat\" src=\"a.png\" title=\"Cat\">",
+				"<img alt=\"گربه\" src=\"a.png\" title=\"گربه\">"));
+	}
+
+	@Test
+	public void testSameTagSkeletonRejectsAddedAttribute() {
+		Assert.assertFalse(
+			LayoutAiTranslateHelper.sameTagSkeleton(
+				"<p>Hi</p>", "<p onmouseover=\"alert(1)\">سلام</p>"));
+	}
+
+	@Test
+	public void testSameTagSkeletonRejectsChangedHref() {
+		Assert.assertFalse(
+			LayoutAiTranslateHelper.sameTagSkeleton(
+				"<a href=\"/about\">About</a>",
+				"<a href=\"javascript:alert(1)\">درباره</a>"));
 	}
 
 	@Test

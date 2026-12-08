@@ -184,6 +184,7 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 			return fetch(url, {
 				body: body,
 				credentials: 'include',
+				headers: {'x-csrf-token': Liferay.authToken},
 				method: 'POST',
 			}).then(function (response) {
 				return response.json();
