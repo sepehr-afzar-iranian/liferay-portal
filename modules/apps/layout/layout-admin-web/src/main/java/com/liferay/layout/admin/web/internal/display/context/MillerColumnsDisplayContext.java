@@ -15,6 +15,7 @@
 package com.liferay.layout.admin.web.internal.display.context;
 
 import com.liferay.exportimport.kernel.staging.LayoutStagingUtil;
+import com.liferay.layout.admin.web.internal.util.AiTranslateLayoutItemsCollector;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -29,6 +30,7 @@ import com.liferay.portal.kernel.model.LayoutType;
 import com.liferay.portal.kernel.model.LayoutTypeController;
 import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
+import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.LayoutServiceUtil;
 import com.liferay.portal.kernel.service.LayoutSetBranchLocalServiceUtil;
@@ -609,6 +611,30 @@ public class MillerColumnsDisplayContext {
 					"id", "copyLayout"
 				).put(
 					"label", LanguageUtil.get(_httpServletRequest, "copy-page")
+				));
+		}
+
+		if (AiTranslateLayoutItemsCollector.isEnabled(
+				_themeDisplay.getUserId()) &&
+			_layoutsAdminDisplayContext.isShowConfigureAction(layout)) {
+
+			PortletURL translateLayoutURL =
+				_liferayPortletResponse.createRenderURL();
+
+			translateLayoutURL.setParameter(
+				"mvcPath", "/translate_layout.jsp");
+			translateLayoutURL.setParameter(
+				"selPlid", String.valueOf(layout.getPlid()));
+			translateLayoutURL.setWindowState(LiferayWindowState.POP_UP);
+
+			jsonArray.put(
+				JSONUtil.put(
+					"id", "translateLayout"
+				).put(
+					"label",
+					LanguageUtil.get(_httpServletRequest, "translate-with-ai")
+				).put(
+					"url", translateLayoutURL.toString()
 				));
 		}
 
