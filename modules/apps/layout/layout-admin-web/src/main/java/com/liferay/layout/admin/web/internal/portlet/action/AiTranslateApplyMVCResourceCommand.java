@@ -262,18 +262,28 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 	private void _updateLayout(
 		Layout layout, Map<String, String> settingsItems, Locale locale) {
 
+		// Keep the layout's own default locale; the one-argument setters
+		// would switch it to the site default
+
+		Locale defaultLocale = LocaleUtil.fromLanguageId(
+			layout.getDefaultLanguageId());
+
 		layout.setNameMap(
-			_put(layout.getNameMap(), locale, settingsItems.get("s:name")));
+			_put(layout.getNameMap(), locale, settingsItems.get("s:name")),
+			defaultLocale);
 		layout.setTitleMap(
-			_put(layout.getTitleMap(), locale, settingsItems.get("s:title")));
+			_put(layout.getTitleMap(), locale, settingsItems.get("s:title")),
+			defaultLocale);
 		layout.setDescriptionMap(
 			_put(
 				layout.getDescriptionMap(), locale,
-				settingsItems.get("s:description")));
+				settingsItems.get("s:description")),
+			defaultLocale);
 		layout.setKeywordsMap(
 			_put(
 				layout.getKeywordsMap(), locale,
-				settingsItems.get("s:keywords")));
+				settingsItems.get("s:keywords")),
+			defaultLocale);
 
 		_layoutLocalService.updateLayout(layout);
 	}
@@ -298,13 +308,18 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 			return;
 		}
 
+		Locale defaultLocale = LocaleUtil.fromLanguageId(
+			layout.getDefaultLanguageId());
+
 		layoutSEOEntry.setOpenGraphTitleMap(
 			_put(
-				layoutSEOEntry.getOpenGraphTitleMap(), locale, openGraphTitle));
+				layoutSEOEntry.getOpenGraphTitleMap(), locale, openGraphTitle),
+			defaultLocale);
 		layoutSEOEntry.setOpenGraphDescriptionMap(
 			_put(
 				layoutSEOEntry.getOpenGraphDescriptionMap(), locale,
-				openGraphDescription));
+				openGraphDescription),
+			defaultLocale);
 
 		_layoutSEOEntryLocalService.updateLayoutSEOEntry(layoutSEOEntry);
 	}
