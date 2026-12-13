@@ -106,6 +106,8 @@ public interface PropsKeys {
 	public static final String ADMIN_SYNC_DEFAULT_ASSOCIATIONS =
 		"admin.sync.default.associations";
 
+	public static final String AI_FEATURES_ENABLED = "ai.features.enabled";
+
 	public static final String ANNOUNCEMENTS_EMAIL_BODY =
 		"announcements.email.body";
 

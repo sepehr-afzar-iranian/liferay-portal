@@ -117,6 +117,9 @@ public class PropsValues {
 		GetterUtil.getBoolean(
 			PropsUtil.get(PropsKeys.ADMIN_SYNC_DEFAULT_ASSOCIATIONS));
 
+	public static final boolean AI_FEATURES_ENABLED =
+			GetterUtil.getBoolean(PropsUtil.get(PropsKeys.AI_FEATURES_ENABLED));
+
 	public static final String ANNOUNCEMENTS_EMAIL_BODY = PropsUtil.get(
 		PropsKeys.ANNOUNCEMENTS_EMAIL_BODY);
 

@@ -22,6 +22,10 @@ JournalArticle article = journalDisplayContext.getArticle();
 JournalEditArticleDisplayContext journalEditArticleDisplayContext = new JournalEditArticleDisplayContext(request, liferayPortletResponse, article);
 
 DDMStructure ddmStructure = journalEditArticleDisplayContext.getDDMStructure();
+
+boolean aiFeaturesEnabled = PropsValues.AI_FEATURES_ENABLED;
+boolean hasFixTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisplay.getUserId(), "editor.fix");
+boolean hasSummarizeTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisplay.getUserId(), "editor.summarize");
 %>
 
 <aui:input name="ddmStructureKey" type="hidden" value="<%= ddmStructure.getStructureKey() %>" />
@@ -101,4 +105,81 @@ DDMStructure ddmStructure = journalEditArticleDisplayContext.getDDMStructure();
 		type="editor"
 		xml="<%= (article != null) ? article.getDescriptionMapAsXML() : StringPool.BLANK %>"
 	/>
+
+	<c:if test="<%= aiFeaturesEnabled %>">
+		<div class="ai-action-btns mt-2">
+			<c:if test="<%= aiFeaturesEnabled && hasSummarizeTaskPermission %>">
+				<button class="ai-action-btn btn btn-sm" id="<portlet:namespace />pullContentToSummaryBtn" onclick="<portlet:namespace />pullFromContentEditor(event);" title="<%= LanguageUtil.get(request, "summarize-content") %>" type="button">
+					<span aria-hidden="true" class="ai-action-btn__icon">
+						<svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 2l1.9 5.1L16.5 9l-5.1 1.9L9.5 16l-1.9-5.1L2.5 9l5.1-1.9L9.5 2zm8 8l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1 1.1-2.9zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8L18 2z" /></svg>
+					</span>
+					<span aria-hidden="true" class="ai-action-btn__spinner"></span>
+
+					<span class="ai-action-btn__label"><liferay-ui:message key="summarize-content" /></span>
+				</button>
+			</c:if>
+
+			<c:if test="<%= aiFeaturesEnabled && hasFixTaskPermission %>">
+				<button class="ai-action-btn btn btn-sm" id="<portlet:namespace />fixSummaryBtn" onclick="<portlet:namespace />fixSummaryEditorContent(event);" title="<%= LanguageUtil.get(request, "improve-content") %>" type="button">
+					<span aria-hidden="true" class="ai-action-btn__icon">
+						<svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 2l1.9 5.1L16.5 9l-5.1 1.9L9.5 16l-1.9-5.1L2.5 9l5.1-1.9L9.5 2zm8 8l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1 1.1-2.9zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8L18 2z" /></svg>
+					</span>
+					<span aria-hidden="true" class="ai-action-btn__spinner"></span>
+
+					<span class="ai-action-btn__label"><liferay-ui:message key="improve-content" /></span>
+				</button>
+			</c:if>
+		</div>
+	</c:if>
 </div>
+
+<c:if test="<%= aiFeaturesEnabled %>">
+	<%@ include file="/ai_editor_common.jspf" %>
+
+	<aui:script>
+		function <portlet:namespace />pullFromContentEditor(event) {
+			event.preventDefault();
+
+			<portlet:namespace />runAiButton('<portlet:namespace />pullContentToSummaryBtn', function () {
+				var summaryEditor = <portlet:namespace />getSummaryEditor();
+
+				if (!summaryEditor) {
+					throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+				}
+
+				var contentHtml = <portlet:namespace />getContentHtml();
+
+				if (
+					<portlet:namespace />hasAiText(contentHtml) &&
+					!<portlet:namespace />confirmAiReplace(summaryEditor.getData())
+				) {
+					return;
+				}
+
+				return <portlet:namespace />runAiTask('editor.summarize', contentHtml).then(function (
+					response
+				) {
+					summaryEditor.setData(response.modifiedContent);
+				});
+			});
+		}
+
+		function <portlet:namespace />fixSummaryEditorContent(event) {
+			event.preventDefault();
+
+			<portlet:namespace />runAiButton('<portlet:namespace />fixSummaryBtn', function () {
+				var summaryEditor = <portlet:namespace />getSummaryEditor();
+
+				if (!summaryEditor) {
+					throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+				}
+
+				return <portlet:namespace />runAiTask('editor.fix', summaryEditor.getData()).then(
+					function (response) {
+						summaryEditor.setData(response.modifiedContent);
+					}
+				);
+			});
+		}
+	</aui:script>
+</c:if>
