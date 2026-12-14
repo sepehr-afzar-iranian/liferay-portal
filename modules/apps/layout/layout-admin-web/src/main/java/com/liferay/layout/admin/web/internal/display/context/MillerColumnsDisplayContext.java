@@ -15,6 +15,7 @@
 package com.liferay.layout.admin.web.internal.display.context;
 
 import com.liferay.exportimport.kernel.staging.LayoutStagingUtil;
+import com.liferay.layout.admin.web.internal.util.AiTranslateLayoutItemsCollector;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -29,6 +30,7 @@ import com.liferay.portal.kernel.model.LayoutType;
 import com.liferay.portal.kernel.model.LayoutTypeController;
 import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
+import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.LayoutServiceUtil;
 import com.liferay.portal.kernel.service.LayoutSetBranchLocalServiceUtil;
@@ -612,6 +614,28 @@ public class MillerColumnsDisplayContext {
 				));
 		}
 
+		if (_layoutsAdminDisplayContext.isShowConfigureAction(layout) &&
+			_isAiTranslateEnabled()) {
+
+			PortletURL translateLayoutURL =
+				_liferayPortletResponse.createRenderURL();
+
+			translateLayoutURL.setParameter("mvcPath", "/translate_layout.jsp");
+			translateLayoutURL.setParameter(
+				"selPlid", String.valueOf(layout.getPlid()));
+			translateLayoutURL.setWindowState(LiferayWindowState.POP_UP);
+
+			jsonArray.put(
+				JSONUtil.put(
+					"id", "translateLayout"
+				).put(
+					"label",
+					LanguageUtil.get(_httpServletRequest, "translate-with-ai")
+				).put(
+					"url", translateLayoutURL.toString()
+				));
+		}
+
 		if (_layoutsAdminDisplayContext.isShowOrphanPortletsAction(layout)) {
 			jsonArray.put(
 				JSONUtil.put(
@@ -772,6 +796,19 @@ public class MillerColumnsDisplayContext {
 		return jsonArray;
 	}
 
+	private boolean _isAiTranslateEnabled() {
+
+		// Asked once per request: the check scans bundles and runs per page row
+
+		if (_aiTranslateEnabled == null) {
+			_aiTranslateEnabled = AiTranslateLayoutItemsCollector.isEnabled(
+				_themeDisplay.getUserId());
+		}
+
+		return _aiTranslateEnabled;
+	}
+
+	private Boolean _aiTranslateEnabled;
 	private final HttpServletRequest _httpServletRequest;
 	private final LayoutsAdminDisplayContext _layoutsAdminDisplayContext;
 	private final LiferayPortletResponse _liferayPortletResponse;

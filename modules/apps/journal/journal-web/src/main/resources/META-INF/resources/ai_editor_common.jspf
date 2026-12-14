@@ -1,0 +1,294 @@
+<%--
+/**
+ * Copyright (c) 2000-present Liferay, Inc. All rights reserved.
+ *
+ * This library is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU Lesser General Public License as published by the Free
+ * Software Foundation; either version 2.1 of the License, or (at your option)
+ * any later version.
+ *
+ * This library is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more
+ * details.
+ */
+--%>
+
+<%-- Shared by the article editor's AI buttons; rendered once per request --%>
+
+<%
+boolean journalAiEditorCommonRendered = request.getAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED") != null;
+
+request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
+%>
+
+<c:if test="<%= !journalAiEditorCommonRendered %>">
+	<liferay-portlet:resourceURL copyCurrentRenderParameters="<%= false %>" id="/journal/ai_editor_content" var="journalAiEditorContentURL" />
+
+	<style>
+		.ai-action-btns {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+		}
+
+		.ai-action-btn {
+			align-items: center;
+			background: linear-gradient(135deg, #6a5cff 0%, #a35cff 50%, #ff5c9d 100%);
+			background-size: 200% 200%;
+			border: 0;
+			border-radius: 999px;
+			box-shadow: 0 2px 8px rgba(122, 92, 255, 0.35);
+			color: #fff;
+			display: inline-flex;
+			font-weight: 600;
+			gap: 0.4rem;
+			margin: 0;
+			position: relative;
+			transition: box-shadow 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+		}
+
+		.ai-action-btn:hover:not(:disabled) {
+			background-position: 100% 50%;
+			box-shadow: 0 4px 14px rgba(163, 92, 255, 0.5);
+			color: #fff;
+			transform: translateY(-1px);
+		}
+
+		.ai-action-btn:focus-visible {
+			box-shadow: 0 0 0 0.2rem rgba(122, 92, 255, 0.45);
+			color: #fff;
+			outline: 0;
+		}
+
+		.ai-action-btn:active:not(:disabled) {
+			transform: translateY(0);
+		}
+
+		.ai-action-btn__icon {
+			display: inline-flex;
+		}
+
+		.ai-action-btn__spinner {
+			animation: ai-action-btn-spin 0.7s linear infinite;
+			border: 2px solid rgba(255, 255, 255, 0.4);
+			border-radius: 50%;
+			border-top-color: #fff;
+			display: none;
+			height: 14px;
+			width: 14px;
+		}
+
+		.ai-action-btn.is-loading,
+		.ai-action-btn:disabled {
+			cursor: progress;
+			opacity: 0.9;
+		}
+
+		.ai-action-btn.is-loading {
+			animation: ai-action-btn-glow 1.6s ease-in-out infinite;
+		}
+
+		.ai-action-btn.is-loading .ai-action-btn__icon {
+			display: none;
+		}
+
+		.ai-action-btn.is-loading .ai-action-btn__spinner {
+			display: inline-block;
+		}
+
+		@keyframes ai-action-btn-spin {
+			to {
+				transform: rotate(360deg);
+			}
+		}
+
+		@keyframes ai-action-btn-glow {
+			0%, 100% {
+				box-shadow: 0 2px 8px rgba(122, 92, 255, 0.35);
+			}
+			50% {
+				box-shadow: 0 2px 18px rgba(255, 92, 157, 0.65);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ai-action-btn,
+			.ai-action-btn.is-loading,
+			.ai-action-btn__spinner {
+				animation-duration: 2.5s;
+				transition: none;
+			}
+		}
+	</style>
+
+	<aui:script>
+		var <portlet:namespace />aiEditorContentURL =
+			'<%= journalAiEditorContentURL %>';
+
+		function <portlet:namespace />setAiButtonLoading(buttonId, loading) {
+			var button = document.getElementById(buttonId);
+
+			if (!button) {
+				return;
+			}
+
+			button.classList.toggle('is-loading', loading);
+			button.disabled = loading;
+			button.setAttribute('aria-busy', loading ? 'true' : 'false');
+		}
+
+		function <portlet:namespace />getAiEditor(match) {
+			if (window.CKEDITOR) {
+				for (var key in CKEDITOR.instances) {
+					if (match(key)) {
+						return CKEDITOR.instances[key];
+					}
+				}
+			}
+
+			return null;
+		}
+
+		function <portlet:namespace />getSummaryEditor() {
+			return <portlet:namespace />getAiEditor(function (key) {
+				return key.indexOf('<portlet:namespace />descriptionMapAsXML') !== -1;
+			});
+		}
+
+		function <portlet:namespace />getContentEditor() {
+			return <portlet:namespace />getAiEditor(function (key) {
+				return (
+					key.indexOf('<portlet:namespace />descriptionMapAsXML') === -1 &&
+					key.indexOf('content') !== -1
+				);
+			});
+		}
+
+		// Main content HTML, also for Data Engine fields that have no CKEditor
+
+		function <portlet:namespace />getContentHtml() {
+			var instance = <portlet:namespace />getContentEditor();
+
+			if (instance) {
+				return instance.getData();
+			}
+
+			var dataEngineArea = document.querySelector(
+				'#<portlet:namespace />articleContentArea .field-wrapper textarea, #<portlet:namespace />articleContentArea [contenteditable="true"]'
+			);
+
+			if (!dataEngineArea) {
+				return '';
+			}
+
+			return dataEngineArea.tagName === 'TEXTAREA'
+				? dataEngineArea.value
+				: dataEngineArea.innerHTML;
+		}
+
+		function <portlet:namespace />hasAiText(html) {
+			var element = document.createElement('div');
+
+			element.innerHTML = html || '';
+
+			return element.textContent.trim() !== '';
+		}
+
+		function <portlet:namespace />confirmAiReplace(currentHtml) {
+			return (
+				!<portlet:namespace />hasAiText(currentHtml) ||
+				confirm(
+					'<%= UnicodeLanguageUtil.get(request, "ai-replace-content-confirmation") %>'
+				)
+			);
+		}
+
+		function <portlet:namespace />readAiJSON(response) {
+			return response.text().then(function (text) {
+				try {
+					return JSON.parse(text);
+				}
+				catch (error) {
+					throw new Error(
+						'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+					);
+				}
+			});
+		}
+
+		// Asks the portal to encrypt the request, then relays it to the AI
+		// service; resolves with the AI reply or rejects with a readable message
+
+		function <portlet:namespace />runAiTask(taskType, html) {
+			if (!<portlet:namespace />hasAiText(html)) {
+				return Promise.reject(
+					new Error(
+						'<%= UnicodeLanguageUtil.get(request, "ai-no-content") %>'
+					)
+				);
+			}
+
+			var body = new URLSearchParams();
+
+			body.append('<portlet:namespace />htmlContent', html);
+			body.append('<portlet:namespace />taskType', taskType);
+
+			return fetch(<portlet:namespace />aiEditorContentURL, {
+				body: body,
+				method: 'POST',
+			})
+				.then(<portlet:namespace />readAiJSON)
+				.then(function (data) {
+					if (data.error) {
+						throw new Error(data.error);
+					}
+
+					return fetch(data.url, {
+						body: JSON.stringify({
+							edata: data.edata,
+							token: data.portalToken,
+						}),
+						headers: {'Content-Type': 'application/json'},
+						method: 'POST',
+					});
+				})
+				.then(<portlet:namespace />readAiJSON)
+				.then(function (response) {
+					if (response.error) {
+						throw new Error(response.error);
+					}
+
+					if (typeof response.modifiedContent !== 'string') {
+						throw new Error(
+							'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+						);
+					}
+
+					return response;
+				});
+		}
+
+		// Runs one AI button action with its loading state and error toast
+
+		function <portlet:namespace />runAiButton(buttonId, action) {
+			<portlet:namespace />setAiButtonLoading(buttonId, true);
+
+			Promise.resolve()
+				.then(action)
+				.catch(function (error) {
+					Liferay.Util.openToast({
+						message: Liferay.Util.escapeHTML(
+							(error && error.message) ||
+								'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+						),
+						title: '<%= UnicodeLanguageUtil.get(request, "error") %>',
+						type: 'danger',
+					});
+				})
+				.finally(function () {
+					<portlet:namespace />setAiButtonLoading(buttonId, false);
+				});
+		}
+	</aui:script>
+</c:if>

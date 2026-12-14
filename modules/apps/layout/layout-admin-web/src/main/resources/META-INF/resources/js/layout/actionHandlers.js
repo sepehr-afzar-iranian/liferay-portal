@@ -59,6 +59,13 @@ const actionHandlers = {
 		});
 	},
 
+	translateLayout: ({actionURL}) => {
+		openModal({
+			title: Liferay.Language.get('translate-with-ai'),
+			url: actionURL,
+		});
+	},
+
 	viewCollectionItems: ({actionURL, namespace}) => {
 		openModal({
 			id: `${namespace}viewCollectionItemsDialog`,

@@ -1,6 +1,10 @@
 Bundle-Name: Liferay Layout Admin Web
 Bundle-SymbolicName: com.liferay.layout.admin.web
 Bundle-Version: 4.0.87
+Import-Package:\
+	!ir.sain.plugin.ai.admins.manager.exception.*,\
+	\
+	*
 Liferay-JS-Config: /META-INF/resources/js/config.js
 Require-Capability:\
 	liferay.resource.bundle;\

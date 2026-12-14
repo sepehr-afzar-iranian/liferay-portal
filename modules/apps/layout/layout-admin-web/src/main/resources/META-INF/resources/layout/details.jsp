@@ -237,37 +237,34 @@ String friendlyURLBase = StringPool.BLANK;
 	);
 
 	var layoutPrototypeLinkEnabled = document.getElementById(
-	'<portlet:namespace />layoutPrototypeLinkEnabled');
+		'<portlet:namespace />layoutPrototypeLinkEnabled'
+	);
 
 	var showInAllLanguages = document.getElementById(
 		'<portlet:namespace />show-in-all-languages'
 	);
 
 	if (showInAllLanguages) {
-	showInAllLanguages.addEventListener('change', function (event) {
+		showInAllLanguages.addEventListener('change', function (event) {
+			var showInAllLanguagesChecked = event.currentTarget.checked;
 
-	var showInAllLanguagesChecked = event.currentTarget.checked;
+			var layoutShowInLanguageFields = document.querySelectorAll(
+				'#<portlet:namespace />editLayoutFm .layout-show-in-language'
+			);
 
-	var layoutShowInLanguageFields = document.querySelectorAll(
-	'#<portlet:namespace />editLayoutFm .layout-show-in-language'
-	);
+			var layoutShowInLanguageFieldsContainer = document.querySelector(
+				'#<portlet:namespace />editLayoutFm .show-in-language-container'
+			);
 
-	var layoutShowInLanguageFieldsContainer = document.querySelector(
-	'#<portlet:namespace />editLayoutFm .show-in-language-container'
-	);
+			dom.toggleClasses(layoutShowInLanguageFieldsContainer, 'hide');
 
-	dom.toggleClasses(layoutShowInLanguageFieldsContainer, 'hide');
-
-	Array.prototype.forEach.call(layoutShowInLanguageFields, function (
-	field,
-	index
-	) {
-	Liferay.Util.toggleDisabled(field, showInAllLanguagesChecked);
-
-	});
-
-	});
-
+			Array.prototype.forEach.call(layoutShowInLanguageFields, function (
+				field,
+				index
+			) {
+				Liferay.Util.toggleDisabled(field, showInAllLanguagesChecked);
+			});
+		});
 	}
 
 	if (layoutPrototypeLinkEnabled) {
