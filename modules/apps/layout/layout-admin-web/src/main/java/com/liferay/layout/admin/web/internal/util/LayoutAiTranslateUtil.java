@@ -14,6 +14,8 @@
 
 package com.liferay.layout.admin.web.internal.util;
 
+import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -41,7 +43,7 @@ import org.jsoup.nodes.Element;
  *
  * @author Yousef Ghadiri
  */
-public class LayoutAiTranslateHelper {
+public class LayoutAiTranslateUtil {
 
 	public static final String EDITABLE_PROCESSOR_KEY =
 		"com.liferay.fragment.entry.processor.editable." +
@@ -55,10 +57,10 @@ public class LayoutAiTranslateHelper {
 
 		Map<String, String> items = new LinkedHashMap<>();
 
-		for (Map.Entry<String, String> entry :
-				getEditableTypes(html).entrySet()) {
+		Map<String, String> editableTypes = getEditableTypes(html);
 
-			if (!_TRANSLATABLE_TYPES.contains(entry.getValue())) {
+		for (Map.Entry<String, String> entry : editableTypes.entrySet()) {
+			if (!_translatableTypes.contains(entry.getValue())) {
 				continue;
 			}
 
@@ -71,15 +73,14 @@ public class LayoutAiTranslateHelper {
 					editableId);
 			}
 
-			if (storedJSONObject != null) {
-				if (storedJSONObject.has("collectionFieldId") ||
-					storedJSONObject.has("fieldId") ||
-					storedJSONObject.has("mappedField") ||
-					Validator.isNotNull(
-						storedJSONObject.getString(targetLanguageId))) {
+			if ((storedJSONObject != null) &&
+				(storedJSONObject.has("collectionFieldId") ||
+				 storedJSONObject.has("fieldId") ||
+				 storedJSONObject.has("mappedField") ||
+				 Validator.isNotNull(
+					 storedJSONObject.getString(targetLanguageId)))) {
 
-					continue;
-				}
+				continue;
 			}
 
 			String sourceText = _getSourceText(
@@ -91,7 +92,9 @@ public class LayoutAiTranslateHelper {
 			}
 
 			items.put(
-				"f:" + fragmentEntryLinkId + ":" + editableId, sourceText);
+				StringBundler.concat(
+					"f:", fragmentEntryLinkId, StringPool.COLON, editableId),
+				sourceText);
 		}
 
 		return items;
@@ -222,20 +225,16 @@ public class LayoutAiTranslateHelper {
 	}
 
 	public static boolean sameTagSkeleton(String source, String translated) {
-		if (!_getTags(
-				source
-			).equals(
-				_getTags(translated)
-			)) {
+		List<String> sourceTags = _getTags(source);
 
+		if (!sourceTags.equals(_getTags(translated))) {
 			return false;
 		}
 
-		return _getElementSignatures(
-			source
-		).equals(
-			_getElementSignatures(translated)
-		);
+		List<String> sourceElementSignatures = _getElementSignatures(source);
+
+		return sourceElementSignatures.equals(
+			_getElementSignatures(translated));
 	}
 
 	private static List<String> _getElementSignatures(String html) {
@@ -256,7 +255,7 @@ public class LayoutAiTranslateHelper {
 
 				// alt and title are human-readable text the AI translates
 
-				if (_TRANSLATABLE_ATTRIBUTES.contains(attribute.getKey())) {
+				if (_translatableAttributes.contains(attribute.getKey())) {
 					sb.append(' ');
 					sb.append(attribute.getKey());
 				}
@@ -310,21 +309,20 @@ public class LayoutAiTranslateHelper {
 		Matcher matcher = _tagPattern.matcher(html);
 
 		while (matcher.find()) {
-			tags.add(matcher.group(1) + StringUtil.toLowerCase(matcher.group(2)));
+			tags.add(
+				matcher.group(1) + StringUtil.toLowerCase(matcher.group(2)));
 		}
 
 		return tags;
 	}
 
-	private static final List<String> _TRANSLATABLE_ATTRIBUTES = Arrays.asList(
-		"alt", "title");
-
-	private static final List<String> _TRANSLATABLE_TYPES = Arrays.asList(
-		"link", "rich-text", "text");
-
 	private static final Pattern _freeMarkerTagPattern = Pattern.compile(
 		"<(/?)\\$\\{[^}]*\\}");
 	private static final Pattern _tagPattern = Pattern.compile(
 		"<(/?)([a-zA-Z][a-zA-Z0-9-]*)");
+	private static final List<String> _translatableAttributes = Arrays.asList(
+		"alt", "title");
+	private static final List<String> _translatableTypes = Arrays.asList(
+		"link", "rich-text", "text");
 
 }

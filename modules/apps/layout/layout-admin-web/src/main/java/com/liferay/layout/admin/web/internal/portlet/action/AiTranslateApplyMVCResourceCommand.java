@@ -18,7 +18,7 @@ import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
 import com.liferay.layout.admin.web.internal.util.AiTranslateLayoutItemsCollector;
-import com.liferay.layout.admin.web.internal.util.LayoutAiTranslateHelper;
+import com.liferay.layout.admin.web.internal.util.LayoutAiTranslateUtil;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -133,7 +133,7 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 				layout, sourceLanguageId, targetLanguageId);
 
 		Map<String, String> appliedItems =
-			LayoutAiTranslateHelper.filterAppliedItems(
+			LayoutAiTranslateUtil.filterAppliedItems(
 				issuedKeys, missingItems, itemsJSONObject);
 
 		int skipped = itemsJSONObject.length() - appliedItems.size();
@@ -141,14 +141,11 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 		Map<String, String> settingsItems = new LinkedHashMap<>();
 		Map<Long, Map<String, String>> fragmentItems = new HashMap<>();
 
-		for (Map.Entry<String, String> appliedEntry :
-				appliedItems.entrySet()) {
-
+		for (Map.Entry<String, String> appliedEntry : appliedItems.entrySet()) {
 			String key = appliedEntry.getKey();
 			String text = appliedEntry.getValue();
 
-			String[] editableKey = LayoutAiTranslateHelper.parseEditableKey(
-				key);
+			String[] editableKey = LayoutAiTranslateUtil.parseEditableKey(key);
 
 			if (editableKey == null) {
 				settingsItems.put(key, text);
@@ -210,13 +207,13 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 
 			JSONObject processorValuesJSONObject =
 				editableValuesJSONObject.getJSONObject(
-					LayoutAiTranslateHelper.EDITABLE_PROCESSOR_KEY);
+					LayoutAiTranslateUtil.EDITABLE_PROCESSOR_KEY);
 
 			if (processorValuesJSONObject == null) {
 				processorValuesJSONObject = JSONFactoryUtil.createJSONObject();
 
 				editableValuesJSONObject.put(
-					LayoutAiTranslateHelper.EDITABLE_PROCESSOR_KEY,
+					LayoutAiTranslateUtil.EDITABLE_PROCESSOR_KEY,
 					processorValuesJSONObject);
 			}
 
@@ -225,7 +222,7 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 					fragmentEntryLink);
 
 			for (Map.Entry<String, String> linkEntry : linkItems.entrySet()) {
-				if (LayoutAiTranslateHelper.putEditableValue(
+				if (LayoutAiTranslateUtil.putEditableValue(
 						processorValuesJSONObject, defaultValuesJSONObject,
 						linkEntry.getKey(), targetLanguageId,
 						linkEntry.getValue())) {
@@ -312,8 +309,7 @@ public class AiTranslateApplyMVCResourceCommand extends BaseMVCResourceCommand {
 			layout.getDefaultLanguageId());
 
 		layoutSEOEntry.setOpenGraphTitleMap(
-			_put(
-				layoutSEOEntry.getOpenGraphTitleMap(), locale, openGraphTitle),
+			_put(layoutSEOEntry.getOpenGraphTitleMap(), locale, openGraphTitle),
 			defaultLocale);
 		layoutSEOEntry.setOpenGraphDescriptionMap(
 			_put(

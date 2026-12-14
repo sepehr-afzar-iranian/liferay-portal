@@ -119,7 +119,9 @@ DDMStructure ddmStructure = journalEditArticleDisplayContext.getDDMStructure();
 				container && container.querySelector('input.form-control-inset');
 
 			if (!input) {
-				throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+				throw new Error(
+					'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+				);
 			}
 
 			var valueSetter = Object.getOwnPropertyDescriptor(
@@ -156,9 +158,13 @@ DDMStructure ddmStructure = journalEditArticleDisplayContext.getDDMStructure();
 		function <portlet:namespace />suggestTags(event) {
 			event.preventDefault();
 
-			<portlet:namespace />runAiButton('<portlet:namespace />suggestTagsButton', function () {
-				return <portlet:namespace />runAiTask('editor.tags', <portlet:namespace />getContentHtml()).then(
-					function (response) {
+			<portlet:namespace />runAiButton(
+				'<portlet:namespace />suggestTagsButton',
+				function () {
+					return <portlet:namespace />runAiTask(
+						'editor.tags',
+						<portlet:namespace />getContentHtml()
+					).then(function (response) {
 						var tagNames = Array.isArray(response.tags)
 							? response.tags
 							: response.modifiedContent.split(/[\n,;\u060C]+/);
@@ -170,9 +176,9 @@ DDMStructure ddmStructure = journalEditArticleDisplayContext.getDDMStructure();
 								})
 								.filter(Boolean)
 						);
-					}
-				);
-			});
+					});
+				}
+			);
 		}
 	</aui:script>
 </c:if>

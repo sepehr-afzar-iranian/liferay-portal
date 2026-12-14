@@ -22,6 +22,7 @@ Layout selLayout = layoutsAdminDisplayContext.getSelLayout();
 String defaultLanguageId = LocaleUtil.toLanguageId(PortalUtil.getSiteDefaultLocale(selLayout.getGroupId()));
 
 String sourceLanguageId = defaultLanguageId.equals("en_US") ? "en_US" : "fa_IR";
+
 String targetLanguageId = sourceLanguageId.equals("en_US") ? "fa_IR" : "en_US";
 
 String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.getEditLayoutURL(selLayout) : null;
@@ -143,14 +144,20 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 
 <aui:script>
 	(function () {
+
 		// module language keys are not reachable from Liferay.Language.get in inline scripts
 
 		var messages = {
-			'an-unexpected-error-occurred': '<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "an-unexpected-error-occurred")) %>',
-			'nothing-to-translate': '<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "nothing-to-translate")) %>',
-			'x-fields-skipped': '<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fields-skipped")) %>',
-			'x-fields-translated': '<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fields-translated")) %>',
-			'x-fragment-texts-will-go-to-the-draft': '<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fragment-texts-will-go-to-the-draft")) %>',
+			'an-unexpected-error-occurred':
+				'<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "an-unexpected-error-occurred")) %>',
+			'nothing-to-translate':
+				'<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "nothing-to-translate")) %>',
+			'x-fields-skipped':
+				'<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fields-skipped")) %>',
+			'x-fields-translated':
+				'<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fields-translated")) %>',
+			'x-fragment-texts-will-go-to-the-draft':
+				'<%= HtmlUtil.escapeJS(LanguageUtil.get(request, "x-fragment-texts-will-go-to-the-draft")) %>',
 		};
 		var ns = '<portlet:namespace />';
 		var plid = '<%= selLayout.getPlid() %>';
@@ -192,7 +199,12 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 		}
 
 		function fail(error) {
-			show('error', (error && error.message) || error || messages['an-unexpected-error-occurred']);
+			show(
+				'error',
+				(error && error.message) ||
+					error ||
+					messages['an-unexpected-error-occurred']
+			);
 		}
 
 		function renderReview(settings) {
@@ -231,7 +243,10 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 			show(
 				'fragmentCount',
 				fragmentCount
-					? Liferay.Util.sub(messages['x-fragment-texts-will-go-to-the-draft'], fragmentCount)
+					? Liferay.Util.sub(
+							messages['x-fragment-texts-will-go-to-the-draft'],
+							fragmentCount
+					  )
 					: ''
 			);
 
@@ -265,7 +280,10 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 					}
 
 					return fetch(data.url, {
-						body: JSON.stringify({edata: data.edata, token: data.portalToken}),
+						body: JSON.stringify({
+							edata: data.edata,
+							token: data.portalToken,
+						}),
 						headers: {'Content-Type': 'application/json'},
 						method: 'POST',
 					})
@@ -273,11 +291,15 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 							return response.json();
 						})
 						.then(function (response) {
-							if (response.error || response.modifiedContent === undefined) {
+							if (
+								response.error ||
+								response.modifiedContent === undefined
+							) {
 								throw response.error;
 							}
 
-							items = JSON.parse(response.modifiedContent).items || {};
+							items =
+								JSON.parse(response.modifiedContent).items || {};
 
 							renderReview(data.settings || {});
 						});
@@ -291,14 +313,19 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 		byId('saveButton').addEventListener('click', function () {
 			var button = byId('saveButton');
 
-			byId('settingsFields').querySelectorAll('input').forEach(function (input) {
-				items[input.dataset.key] = input.value;
-			});
+			byId('settingsFields')
+				.querySelectorAll('input')
+				.forEach(function (input) {
+					items[input.dataset.key] = input.value;
+				});
 
 			show('error');
 			setLoading(button, true);
 
-			post('<%= applyURL %>', Object.assign({items: JSON.stringify(items)}, languages))
+			post(
+				'<%= applyURL %>',
+				Object.assign({items: JSON.stringify(items)}, languages)
+			)
 				.then(function (data) {
 					if (data.error) {
 						throw data.error;
@@ -306,10 +333,18 @@ String editLayoutURL = selLayout.isTypeContent() ? layoutsAdminDisplayContext.ge
 
 					byId('review').classList.add('hide');
 
-					var message = Liferay.Util.sub(messages['x-fields-translated'], data.translated);
+					var message = Liferay.Util.sub(
+						messages['x-fields-translated'],
+						data.translated
+					);
 
 					if (data.skipped) {
-						message += ' ' + Liferay.Util.sub(messages['x-fields-skipped'], data.skipped);
+						message +=
+							' ' +
+							Liferay.Util.sub(
+								messages['x-fields-skipped'],
+								data.skipped
+							);
 					}
 
 					show('result', message);

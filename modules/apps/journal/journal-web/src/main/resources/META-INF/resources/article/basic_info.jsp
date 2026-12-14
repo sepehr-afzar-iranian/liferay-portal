@@ -140,46 +140,58 @@ boolean hasSummarizeTaskPermission = AiAdminsReflectionUtil.hasPermission(themeD
 		function <portlet:namespace />pullFromContentEditor(event) {
 			event.preventDefault();
 
-			<portlet:namespace />runAiButton('<portlet:namespace />pullContentToSummaryBtn', function () {
-				var summaryEditor = <portlet:namespace />getSummaryEditor();
+			<portlet:namespace />runAiButton(
+				'<portlet:namespace />pullContentToSummaryBtn',
+				function () {
+					var summaryEditor = <portlet:namespace />getSummaryEditor();
 
-				if (!summaryEditor) {
-					throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+					if (!summaryEditor) {
+						throw new Error(
+							'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+						);
+					}
+
+					var contentHtml = <portlet:namespace />getContentHtml();
+
+					if (
+						<portlet:namespace />hasAiText(contentHtml) &&
+						!<portlet:namespace />confirmAiReplace(summaryEditor.getData())
+					) {
+						return;
+					}
+
+					return <portlet:namespace />runAiTask(
+						'editor.summarize',
+						contentHtml
+					).then(function (response) {
+						summaryEditor.setData(response.modifiedContent);
+					});
 				}
-
-				var contentHtml = <portlet:namespace />getContentHtml();
-
-				if (
-					<portlet:namespace />hasAiText(contentHtml) &&
-					!<portlet:namespace />confirmAiReplace(summaryEditor.getData())
-				) {
-					return;
-				}
-
-				return <portlet:namespace />runAiTask('editor.summarize', contentHtml).then(function (
-					response
-				) {
-					summaryEditor.setData(response.modifiedContent);
-				});
-			});
+			);
 		}
 
 		function <portlet:namespace />fixSummaryEditorContent(event) {
 			event.preventDefault();
 
-			<portlet:namespace />runAiButton('<portlet:namespace />fixSummaryBtn', function () {
-				var summaryEditor = <portlet:namespace />getSummaryEditor();
+			<portlet:namespace />runAiButton(
+				'<portlet:namespace />fixSummaryBtn',
+				function () {
+					var summaryEditor = <portlet:namespace />getSummaryEditor();
 
-				if (!summaryEditor) {
-					throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
-				}
-
-				return <portlet:namespace />runAiTask('editor.fix', summaryEditor.getData()).then(
-					function (response) {
-						summaryEditor.setData(response.modifiedContent);
+					if (!summaryEditor) {
+						throw new Error(
+							'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+						);
 					}
-				);
-			});
+
+					return <portlet:namespace />runAiTask(
+						'editor.fix',
+						summaryEditor.getData()
+					).then(function (response) {
+						summaryEditor.setData(response.modifiedContent);
+					});
+				}
+			);
 		}
 	</aui:script>
 </c:if>

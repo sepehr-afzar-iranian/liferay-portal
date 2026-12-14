@@ -19,6 +19,8 @@ import com.liferay.fragment.processor.FragmentEntryProcessorRegistry;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -51,12 +53,12 @@ public class AiTranslateLayoutItemsCollector {
 	public static final String TASK = "layout.translate";
 
 	public static String getSessionKey(long plid, String targetLanguageId) {
-		return "aiTranslate:" + plid + ":" + targetLanguageId;
+		return StringBundler.concat(
+			"aiTranslate:", plid, StringPool.COLON, targetLanguageId);
 	}
 
 	public static boolean isEnabled(long userId) {
 		if (!PropsValues.AI_FEATURES_ENABLED) {
-
 			return false;
 		}
 
@@ -97,15 +99,14 @@ public class AiTranslateLayoutItemsCollector {
 		Locale sourceLocale = LocaleUtil.fromLanguageId(sourceLanguageId);
 		Locale targetLocale = LocaleUtil.fromLanguageId(targetLanguageId);
 
-		LayoutAiTranslateHelper.collectLocalizedItem(
+		LayoutAiTranslateUtil.collectLocalizedItem(
 			items, "s:name", layout.getNameMap(), sourceLocale, targetLocale);
-		LayoutAiTranslateHelper.collectLocalizedItem(
-			items, "s:title", layout.getTitleMap(), sourceLocale,
-			targetLocale);
-		LayoutAiTranslateHelper.collectLocalizedItem(
+		LayoutAiTranslateUtil.collectLocalizedItem(
+			items, "s:title", layout.getTitleMap(), sourceLocale, targetLocale);
+		LayoutAiTranslateUtil.collectLocalizedItem(
 			items, "s:description", layout.getDescriptionMap(), sourceLocale,
 			targetLocale);
-		LayoutAiTranslateHelper.collectLocalizedItem(
+		LayoutAiTranslateUtil.collectLocalizedItem(
 			items, "s:keywords", layout.getKeywordsMap(), sourceLocale,
 			targetLocale);
 
@@ -115,15 +116,15 @@ public class AiTranslateLayoutItemsCollector {
 				layout.getLayoutId());
 
 		if (layoutSEOEntry != null) {
-			if (layoutSEOEntry.getOpenGraphTitleEnabled()) {
-				LayoutAiTranslateHelper.collectLocalizedItem(
+			if (layoutSEOEntry.isOpenGraphTitleEnabled()) {
+				LayoutAiTranslateUtil.collectLocalizedItem(
 					items, "seo:openGraphTitle",
 					layoutSEOEntry.getOpenGraphTitleMap(), sourceLocale,
 					targetLocale);
 			}
 
-			if (layoutSEOEntry.getOpenGraphDescriptionEnabled()) {
-				LayoutAiTranslateHelper.collectLocalizedItem(
+			if (layoutSEOEntry.isOpenGraphDescriptionEnabled()) {
+				LayoutAiTranslateUtil.collectLocalizedItem(
 					items, "seo:openGraphDescription",
 					layoutSEOEntry.getOpenGraphDescriptionMap(), sourceLocale,
 					targetLocale);
@@ -144,7 +145,7 @@ public class AiTranslateLayoutItemsCollector {
 					draftLayout.getGroupId(), draftLayout.getPlid())) {
 
 			items.putAll(
-				LayoutAiTranslateHelper.collectEditableItems(
+				LayoutAiTranslateUtil.collectEditableItems(
 					fragmentEntryLink.getFragmentEntryLinkId(),
 					fragmentEntryLink.getHtml(),
 					getProcessorValuesJSONObject(fragmentEntryLink),
@@ -164,7 +165,7 @@ public class AiTranslateLayoutItemsCollector {
 				fragmentEntryLink.getConfiguration());
 
 		JSONObject defaultValuesJSONObject = jsonObject.getJSONObject(
-			LayoutAiTranslateHelper.EDITABLE_PROCESSOR_KEY);
+			LayoutAiTranslateUtil.EDITABLE_PROCESSOR_KEY);
 
 		if (defaultValuesJSONObject == null) {
 			return JSONFactoryUtil.createJSONObject();
@@ -177,12 +178,11 @@ public class AiTranslateLayoutItemsCollector {
 			FragmentEntryLink fragmentEntryLink)
 		throws Exception {
 
-		JSONObject editableValuesJSONObject =
-			JSONFactoryUtil.createJSONObject(
-				fragmentEntryLink.getEditableValues());
+		JSONObject editableValuesJSONObject = JSONFactoryUtil.createJSONObject(
+			fragmentEntryLink.getEditableValues());
 
 		return editableValuesJSONObject.getJSONObject(
-			LayoutAiTranslateHelper.EDITABLE_PROCESSOR_KEY);
+			LayoutAiTranslateUtil.EDITABLE_PROCESSOR_KEY);
 	}
 
 	@Reference

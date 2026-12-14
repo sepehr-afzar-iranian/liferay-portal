@@ -123,7 +123,8 @@ request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
 	</style>
 
 	<aui:script>
-		var <portlet:namespace />aiEditorContentURL = '<%= journalAiEditorContentURL %>';
+		var <portlet:namespace />aiEditorContentURL =
+			'<%= journalAiEditorContentURL %>';
 
 		function <portlet:namespace />setAiButtonLoading(buttonId, loading) {
 			var button = document.getElementById(buttonId);
@@ -197,7 +198,9 @@ request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
 		function <portlet:namespace />confirmAiReplace(currentHtml) {
 			return (
 				!<portlet:namespace />hasAiText(currentHtml) ||
-				confirm('<%= UnicodeLanguageUtil.get(request, "ai-replace-content-confirmation") %>')
+				confirm(
+					'<%= UnicodeLanguageUtil.get(request, "ai-replace-content-confirmation") %>'
+				)
 			);
 		}
 
@@ -207,7 +210,9 @@ request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
 					return JSON.parse(text);
 				}
 				catch (error) {
-					throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+					throw new Error(
+						'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+					);
 				}
 			});
 		}
@@ -218,7 +223,9 @@ request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
 		function <portlet:namespace />runAiTask(taskType, html) {
 			if (!<portlet:namespace />hasAiText(html)) {
 				return Promise.reject(
-					new Error('<%= UnicodeLanguageUtil.get(request, "ai-no-content") %>')
+					new Error(
+						'<%= UnicodeLanguageUtil.get(request, "ai-no-content") %>'
+					)
 				);
 			}
 
@@ -253,7 +260,9 @@ request.setAttribute("JOURNAL_AI_EDITOR_COMMON_RENDERED", Boolean.TRUE);
 					}
 
 					if (typeof response.modifiedContent !== 'string') {
-						throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+						throw new Error(
+							'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+						);
 					}
 
 					return response;

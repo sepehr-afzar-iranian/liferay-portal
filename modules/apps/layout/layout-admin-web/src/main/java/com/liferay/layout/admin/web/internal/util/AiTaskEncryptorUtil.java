@@ -31,8 +31,7 @@ import javax.crypto.spec.SecretKeySpec;
 public class AiTaskEncryptorUtil {
 
 	public static String encryptData(
-			String encryptionKey, String aiToken, String task,
-			String content)
+			String encryptionKey, String aiToken, String task, String content)
 		throws EncryptorException {
 
 		JSONObject jsonObject = JSONUtil.put(

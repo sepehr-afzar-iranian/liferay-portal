@@ -42,6 +42,7 @@ import com.liferay.portal.kernel.util.WebKeys;
 import java.util.HashSet;
 import java.util.Map;
 
+import javax.portlet.PortletSession;
 import javax.portlet.ResourceRequest;
 import javax.portlet.ResourceResponse;
 
@@ -62,33 +63,6 @@ import org.osgi.service.component.annotations.Reference;
 public class AiTranslateCollectMVCResourceCommand
 	extends BaseMVCResourceCommand {
 
-	@Override
-	protected void doServeResource(
-			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
-		throws Exception {
-
-		ThemeDisplay themeDisplay = (ThemeDisplay)resourceRequest.getAttribute(
-			WebKeys.THEME_DISPLAY);
-
-		JSONObject jsonObject = null;
-
-		try {
-			checkCSRFToken(resourceRequest);
-
-			jsonObject = _collect(resourceRequest, themeDisplay);
-		}
-		catch (Exception exception) {
-			jsonObject = JSONUtil.put(
-				"error", getErrorMessage(exception, themeDisplay));
-		}
-
-		JSONPortletResponseUtil.writeJSON(
-			resourceRequest, resourceResponse, jsonObject);
-	}
-
-	// Resource requests skip the portlet container's p_auth check, and both
-	// commands change state (session and page), so check the token here
-
 	protected static void checkCSRFToken(ResourceRequest resourceRequest)
 		throws PortalException {
 
@@ -96,6 +70,9 @@ public class AiTranslateCollectMVCResourceCommand
 			PortalUtil.getHttpServletRequest(resourceRequest),
 			AiTranslateCollectMVCResourceCommand.class.getName());
 	}
+
+	// Resource requests skip the portlet container's p_auth check, and both
+	// commands change state (session and page), so check the token here
 
 	protected static String getErrorMessage(
 		Exception exception, ThemeDisplay themeDisplay) {
@@ -120,6 +97,30 @@ public class AiTranslateCollectMVCResourceCommand
 
 		return LanguageUtil.get(
 			themeDisplay.getLocale(), "an-unexpected-error-occurred");
+	}
+
+	@Override
+	protected void doServeResource(
+			ResourceRequest resourceRequest, ResourceResponse resourceResponse)
+		throws Exception {
+
+		ThemeDisplay themeDisplay = (ThemeDisplay)resourceRequest.getAttribute(
+			WebKeys.THEME_DISPLAY);
+
+		JSONObject jsonObject = null;
+
+		try {
+			checkCSRFToken(resourceRequest);
+
+			jsonObject = _collect(resourceRequest, themeDisplay);
+		}
+		catch (Exception exception) {
+			jsonObject = JSONUtil.put(
+				"error", getErrorMessage(exception, themeDisplay));
+		}
+
+		JSONPortletResponseUtil.writeJSON(
+			resourceRequest, resourceResponse, jsonObject);
 	}
 
 	private JSONObject _collect(
@@ -151,17 +152,15 @@ public class AiTranslateCollectMVCResourceCommand
 		int fragmentCount = 0;
 
 		for (Map.Entry<String, String> entry : items.entrySet()) {
-			itemsJSONObject.put(entry.getKey(), entry.getValue());
+			String key = entry.getKey();
 
-			if (entry.getKey(
-				).startsWith(
-					"f:"
-				)) {
+			itemsJSONObject.put(key, entry.getValue());
 
+			if (key.startsWith("f:")) {
 				fragmentCount++;
 			}
 			else {
-				settingsJSONObject.put(entry.getKey(), entry.getValue());
+				settingsJSONObject.put(key, entry.getValue());
 			}
 		}
 
@@ -181,12 +180,12 @@ public class AiTranslateCollectMVCResourceCommand
 				"targetLanguage", targetLanguageId
 			).toString());
 
-		resourceRequest.getPortletSession(
-		).setAttribute(
+		PortletSession portletSession = resourceRequest.getPortletSession();
+
+		portletSession.setAttribute(
 			AiTranslateLayoutItemsCollector.getSessionKey(
 				plid, targetLanguageId),
-			new HashSet<>(items.keySet())
-		);
+			new HashSet<>(items.keySet()));
 
 		return JSONUtil.put(
 			"edata", edata

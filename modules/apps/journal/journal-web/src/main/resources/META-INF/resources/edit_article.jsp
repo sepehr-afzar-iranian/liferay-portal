@@ -23,7 +23,6 @@ JournalEditArticleDisplayContext journalEditArticleDisplayContext = new JournalE
 
 boolean aiFeaturesEnabled = PropsValues.AI_FEATURES_ENABLED;
 boolean hasFixTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisplay.getUserId(), "editor.fix");
-boolean hasExpandTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisplay.getUserId(), "editor.expand");
 %>
 
 <aui:model-context bean="<%= article %>" model="<%= JournalArticle.class %>" />
@@ -285,9 +284,8 @@ boolean hasExpandTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisp
 				</div>
 
 				<c:if test="<%= aiFeaturesEnabled %>">
-
 					<div class="ai-action-btns mt-2">
-						<c:if test="<%= hasExpandTaskPermission %>">
+						<c:if test='<%= AiAdminsReflectionUtil.hasPermission(themeDisplay.getUserId(), "editor.expand") %>'>
 							<button class="ai-action-btn btn btn-sm" id="<portlet:namespace />pullSummaryToContentBtn" onclick="<portlet:namespace />pullFromSummaryEditor(event);" title="<%= LanguageUtil.get(request, "expand-content") %>" type="button">
 								<span aria-hidden="true" class="ai-action-btn__icon">
 									<svg fill="currentColor" height="14" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 2l1.9 5.1L16.5 9l-5.1 1.9L9.5 16l-1.9-5.1L2.5 9l5.1-1.9L9.5 2zm8 8l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1 1.1-2.9zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8L18 2z" /></svg>
@@ -316,47 +314,59 @@ boolean hasExpandTaskPermission = AiAdminsReflectionUtil.hasPermission(themeDisp
 						function <portlet:namespace />pullFromSummaryEditor(event) {
 							event.preventDefault();
 
-							<portlet:namespace />runAiButton('<portlet:namespace />pullSummaryToContentBtn', function () {
-								var contentEditor = <portlet:namespace />getContentEditor();
-								var summaryEditor = <portlet:namespace />getSummaryEditor();
+							<portlet:namespace />runAiButton(
+								'<portlet:namespace />pullSummaryToContentBtn',
+								function () {
+									var contentEditor = <portlet:namespace />getContentEditor();
+									var summaryEditor = <portlet:namespace />getSummaryEditor();
 
-								if (!contentEditor || !summaryEditor) {
-									throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
+									if (!contentEditor || !summaryEditor) {
+										throw new Error(
+											'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+										);
+									}
+
+									var summaryHtml = summaryEditor.getData();
+
+									if (
+										<portlet:namespace />hasAiText(summaryHtml) &&
+										!<portlet:namespace />confirmAiReplace(contentEditor.getData())
+									) {
+										return;
+									}
+
+									return <portlet:namespace />runAiTask(
+										'editor.expand',
+										summaryHtml
+									).then(function (response) {
+										contentEditor.setData(response.modifiedContent);
+									});
 								}
-
-								var summaryHtml = summaryEditor.getData();
-
-								if (
-									<portlet:namespace />hasAiText(summaryHtml) &&
-									!<portlet:namespace />confirmAiReplace(contentEditor.getData())
-								) {
-									return;
-								}
-
-								return <portlet:namespace />runAiTask('editor.expand', summaryHtml).then(function (
-									response
-								) {
-									contentEditor.setData(response.modifiedContent);
-								});
-							});
+							);
 						}
 
 						function <portlet:namespace />fixEditorContent(event) {
 							event.preventDefault();
 
-							<portlet:namespace />runAiButton('<portlet:namespace />fixContentBtn', function () {
-								var contentEditor = <portlet:namespace />getContentEditor();
+							<portlet:namespace />runAiButton(
+								'<portlet:namespace />fixContentBtn',
+								function () {
+									var contentEditor = <portlet:namespace />getContentEditor();
 
-								if (!contentEditor) {
-									throw new Error('<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>');
-								}
-
-								return <portlet:namespace />runAiTask('editor.fix', contentEditor.getData()).then(
-									function (response) {
-										contentEditor.setData(response.modifiedContent);
+									if (!contentEditor) {
+										throw new Error(
+											'<%= UnicodeLanguageUtil.get(request, "an-unexpected-error-occurred") %>'
+										);
 									}
-								);
-							});
+
+									return <portlet:namespace />runAiTask(
+										'editor.fix',
+										contentEditor.getData()
+									).then(function (response) {
+										contentEditor.setData(response.modifiedContent);
+									});
+								}
+							);
 						}
 					</aui:script>
 				</c:if>
