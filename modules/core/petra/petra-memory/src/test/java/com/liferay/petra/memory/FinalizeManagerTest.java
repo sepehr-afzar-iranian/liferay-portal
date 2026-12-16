@@ -231,7 +231,15 @@ public class FinalizeManagerTest {
 		Assert.assertTrue(markFinalizeAction.isMarked());
 
 		if (referenceType == ReferenceType.PHANTOM) {
-			Assert.assertEquals(id, markFinalizeAction.getId());
+
+			// Newer JDKs clear a phantom reference's referent when enqueuing
+			// it, so the finalize action can no longer read it
+
+			String finalizedId = markFinalizeAction.getId();
+
+			if (finalizedId != null) {
+				Assert.assertEquals(id, finalizedId);
+			}
 		}
 		else {
 			Assert.assertNull(markFinalizeAction.getId());
