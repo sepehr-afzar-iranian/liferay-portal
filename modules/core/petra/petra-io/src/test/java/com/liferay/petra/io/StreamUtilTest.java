@@ -27,12 +27,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 
 import java.nio.file.Files;
 
 import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -84,6 +86,48 @@ public class StreamUtilTest {
 	@Test
 	public void testConstructor() {
 		new StreamUtil();
+	}
+
+	@Test
+	public void testReadFailure() throws IOException {
+		IOException ioException = new IOException();
+		AtomicInteger closeCount = new AtomicInteger();
+
+		InputStream inputStream = new InputStream() {
+
+			@Override
+			public void close() {
+				closeCount.incrementAndGet();
+			}
+
+			@Override
+			public int read() throws IOException {
+				throw ioException;
+			}
+
+		};
+
+		try {
+			StreamUtil.toByteArray(inputStream);
+
+			Assert.fail();
+		}
+		catch (IOException ioException2) {
+			Assert.assertSame(ioException, ioException2);
+		}
+
+		Assert.assertEquals(1, closeCount.get());
+
+		try {
+			StreamUtil.transfer(inputStream, new UnsyncByteArrayOutputStream());
+
+			Assert.fail();
+		}
+		catch (IOException ioException2) {
+			Assert.assertSame(ioException, ioException2);
+		}
+
+		Assert.assertEquals(2, closeCount.get());
 	}
 
 	@Test
