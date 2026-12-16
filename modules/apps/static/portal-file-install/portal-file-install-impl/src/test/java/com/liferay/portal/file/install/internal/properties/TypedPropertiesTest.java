@@ -451,7 +451,12 @@ public class TypedPropertiesTest {
 		try (StringWriter stringWriter = new StringWriter()) {
 			typedProperties.save(stringWriter);
 
-			Assert.assertEquals(expected, stringWriter.toString());
+			// Line breaks between entries use the platform separator, while
+			// array values always use \r\n
+
+			Assert.assertEquals(
+				expected.replaceAll("(?<!\r)\n", System.lineSeparator()),
+				stringWriter.toString());
 		}
 	}
 
