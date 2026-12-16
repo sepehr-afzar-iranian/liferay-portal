@@ -1404,7 +1404,7 @@ public class DDMFormEvaluatorHelperTest extends PowerMockito {
 		DDMFormEvaluatorHelper ddmFormEvaluatorHelper =
 			new DDMFormEvaluatorHelper(
 				builder.build(), _ddmExpressionFactory,
-				mockDDMFormFieldTypeServicesTracker());
+				mockDDMFormFieldTypeServicesTracker(), null);
 
 		mockDDMExpressionFunctionTracker(ddmFormEvaluatorHelper);
 

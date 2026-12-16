@@ -141,7 +141,7 @@ public class SelectDDMFormFieldTypeSettingsTest
 
 		actions = ddmFormRule1.getActions();
 
-		Assert.assertEquals(actions.toString(), 10, actions.size());
+		Assert.assertEquals(actions.toString(), 14, actions.size());
 		Assert.assertTrue(
 			actions.toString(),
 			actions.contains(
@@ -188,6 +188,26 @@ public class SelectDDMFormFieldTypeSettingsTest
 		Assert.assertTrue(
 			actions.toString(),
 			actions.contains("setVisible('validation', false)"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('priceField', " +
+					"getBooleanProp('advanced.form.builder.pricefield'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('amountValues', " +
+					"getValue('priceField'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('paymentIdentity', " +
+					"getBooleanProp('advanced.form.builder.pricefield'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('paymentIdentityValues', " +
+					"getValue('paymentIdentity'))"));
 
 		DDMFormRule ddmFormRule3 = ddmFormRules.get(2);
 

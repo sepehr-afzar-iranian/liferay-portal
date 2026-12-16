@@ -205,14 +205,21 @@ public class DDMFormFactoryTest {
 		Assert.assertEquals(
 			nestedDDMFormFields.toString(), 2, nestedDDMFormFields.size());
 
-		DDMFormField nestedDDMFormField1 = nestedDDMFormFields.get(0);
+		// Nested field order follows reflection order, which is unspecified
 
-		Assert.assertEquals("parameterName", nestedDDMFormField1.getName());
+		Map<String, DDMFormField> nestedDDMFormFieldsMap =
+			ddmFormField.getNestedDDMFormFieldsMap();
+
+		DDMFormField nestedDDMFormField1 = nestedDDMFormFieldsMap.get(
+			"parameterName");
+
+		Assert.assertNotNull(nestedDDMFormField1);
 		Assert.assertEquals("text", nestedDDMFormField1.getType());
 
-		DDMFormField nestedDDMFormField2 = nestedDDMFormFields.get(1);
+		DDMFormField nestedDDMFormField2 = nestedDDMFormFieldsMap.get(
+			"parameterValue");
 
-		Assert.assertEquals("parameterValue", nestedDDMFormField2.getName());
+		Assert.assertNotNull(nestedDDMFormField2);
 		Assert.assertEquals("text", nestedDDMFormField2.getType());
 	}
 

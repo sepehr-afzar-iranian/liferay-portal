@@ -48,6 +48,7 @@ import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.LinkedHashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
+import com.liferay.portal.kernel.util.ResourceBundleUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.portal.util.FastDateFormatFactoryImpl;
@@ -60,6 +61,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -72,14 +74,16 @@ import org.mockito.InOrder;
 import org.mockito.Matchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.runners.MockitoJUnitRunner;
 
 import org.powermock.api.mockito.PowerMockito;
+import org.powermock.core.classloader.annotations.PrepareForTest;
+import org.powermock.modules.junit4.PowerMockRunner;
 
 /**
  * @author Leonardo Barros
  */
-@RunWith(MockitoJUnitRunner.class)
+@PrepareForTest(ResourceBundleUtil.class)
+@RunWith(PowerMockRunner.class)
 public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 
 	@ClassRule
@@ -270,6 +274,23 @@ public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 
 		localizedValue2.addString(locale, "Campo 2");
 
+		mockStatic(ResourceBundleUtil.class);
+
+		when(
+			ResourceBundleUtil.getBundle(
+				Matchers.any(Locale.class), Matchers.any(Class.class))
+		).thenReturn(
+			ResourceBundleUtil.EMPTY_RESOURCE_BUNDLE
+		);
+
+		when(
+			_language.get(
+				Matchers.any(ResourceBundle.class),
+				Matchers.eq("tracking-code"))
+		).thenReturn(
+			"Código de Rastreamento"
+		);
+
 		Map<String, String> ddmFormFieldsLabel =
 			ddmFormInstanceRecordExporterImpl.getDDMFormFieldsLabel(
 				HashMapBuilder.<String, DDMFormField>put(
@@ -305,6 +326,8 @@ public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 		Assert.assertEquals(
 			"Data de Modificação", ddmFormFieldsLabel.get("modifiedDate"));
 		Assert.assertEquals("Autor", ddmFormFieldsLabel.get("author"));
+		Assert.assertEquals(
+			"Código de Rastreamento", ddmFormFieldsLabel.get("trackingCode"));
 	}
 
 	@Test
@@ -476,6 +499,22 @@ public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 		);
 
 		when(
+			ddmFormInstanceRecord.getTrackingCode()
+		).thenReturn(
+			"ABC123"
+		);
+
+		when(
+			_language.getLanguageId(locale)
+		).thenReturn(
+			"pt_BR"
+		);
+
+		when(
+			ddmFormInstanceRecordExporterImpl.getModifiedDate(statusDate, locale)
+		).thenCallRealMethod();
+
+		when(
 			ddmFormInstanceRecordExporterImpl.getDDMFormFieldValues(
 				ddmFormFields, ddmFormInstanceRecords, locale)
 		).thenCallRealMethod();
@@ -498,6 +537,7 @@ public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 		Assert.assertEquals(modifiedDate, valuesMap.get("modifiedDate"));
 
 		Assert.assertEquals("aprovado", valuesMap.get("status"));
+		Assert.assertEquals("ABC123", valuesMap.get("trackingCode"));
 
 		InOrder inOrder = Mockito.inOrder(
 			ddmFormInstanceRecordExporterImpl, ddmFormInstanceRecord,
