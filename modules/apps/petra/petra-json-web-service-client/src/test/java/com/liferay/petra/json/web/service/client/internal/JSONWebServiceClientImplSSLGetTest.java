@@ -22,9 +22,15 @@ import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.security.KeyStore;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
+
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -42,28 +48,42 @@ public class JSONWebServiceClientImplSSLGetTest
 
 	@Test
 	public void test200OKOnGetIfTLS11() throws Exception {
-		JSONWebServiceClientImpl jsonWebServiceClientImpl =
-			_createJsonWebServiceClient();
+
+		// JDK 8u291 and later disable TLS 1.1 by default
+
+		SSLContext sslContext = SSLContext.getDefault();
+
+		SSLParameters sslParameters = sslContext.getDefaultSSLParameters();
+
+		List<String> protocols = Arrays.asList(sslParameters.getProtocols());
+
+		Assume.assumeTrue(protocols.contains("TLSv1.1"));
 
 		HTTPSServerSimulator.start("TLSv1.1");
 
-		String json = jsonWebServiceClientImpl.doGet(
-			"/testGet/", getParameters("200"));
+		JSONWebServiceClientImpl jsonWebServiceClientImpl =
+			_createJsonWebServiceClient();
 
-		HTTPSServerSimulator.stop();
+		try {
+			String json = jsonWebServiceClientImpl.doGet(
+				"/testGet/", getParameters("200"));
 
-		Assert.assertTrue(
-			json,
-			json.contains(
-				SimulatorConstants.HTTP_PARAMETER_RESPOND_WITH_STATUS));
+			Assert.assertTrue(
+				json,
+				json.contains(
+					SimulatorConstants.HTTP_PARAMETER_RESPOND_WITH_STATUS));
+		}
+		finally {
+			HTTPSServerSimulator.stop();
+		}
 	}
 
 	@Test
 	public void test200OKOnGetIfTLS12() throws Exception {
+		HTTPSServerSimulator.start("TLSv1.2");
+
 		JSONWebServiceClientImpl jsonWebServiceClientImpl =
 			_createJsonWebServiceClient();
-
-		HTTPSServerSimulator.start("TLSv1.2");
 
 		String json = jsonWebServiceClientImpl.doGet(
 			"/testGet/", getParameters("200"));
@@ -80,10 +100,10 @@ public class JSONWebServiceClientImplSSLGetTest
 	public void testJSONWebServiceExceptionOnGetIfTLS10() throws Exception {
 		System.setProperty("https.protocols", "TLSv1.1");
 
+		HTTPSServerSimulator.start("TLSv1");
+
 		JSONWebServiceClientImpl jsonWebServiceClientImpl =
 			_createJsonWebServiceClient();
-
-		HTTPSServerSimulator.start("TLSv1");
 
 		try {
 			String json = jsonWebServiceClientImpl.doGet(
@@ -96,6 +116,8 @@ public class JSONWebServiceClientImplSSLGetTest
 		}
 		finally {
 			HTTPSServerSimulator.stop();
+
+			System.clearProperty("https.protocols");
 		}
 	}
 
@@ -109,7 +131,7 @@ public class JSONWebServiceClientImplSSLGetTest
 
 		properties.put(
 			"headers", "headerKey1=headerValue1;Accept=application/json;");
-		properties.put("hostPort", 9443);
+		properties.put("hostPort", HTTPSServerSimulator.getPort());
 
 		KeyStoreLoader keyStoreLoader = new KeyStoreLoader();
 
