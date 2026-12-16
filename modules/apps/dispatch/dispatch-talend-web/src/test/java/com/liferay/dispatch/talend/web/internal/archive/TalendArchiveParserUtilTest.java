@@ -68,7 +68,7 @@ public class TalendArchiveParserUtilTest {
 
 		for (String classPathEntry : _CLASS_PATH_ENTRIES) {
 			sb.append(jobDirectory);
-			sb.append(classPathEntry);
+			sb.append(_toOSPath(classPathEntry));
 			sb.append(File.pathSeparator);
 		}
 
@@ -84,7 +84,8 @@ public class TalendArchiveParserUtilTest {
 		Assert.assertEquals("Liferay", contextProperties.getProperty("prefix"));
 
 		Assert.assertEquals(
-			jobDirectory + _JOB_JAR_PATH, talendArchive.getJobJarPath());
+			jobDirectory + _toOSPath(_JOB_JAR_PATH),
+			talendArchive.getJobJarPath());
 
 		String jobMainClassFQN = talendArchive.getJobMainClassFQN();
 
@@ -94,6 +95,10 @@ public class TalendArchiveParserUtilTest {
 		Assert.assertEquals(
 			"-Xms256M -Xmx1024M", talendArchive.getJVMOptions());
 		Assert.assertTrue(talendArchive.hasJVMOptions());
+	}
+
+	private static String _toOSPath(String path) {
+		return path.replace('/', File.separatorChar);
 	}
 
 	private static final String[] _CLASS_PATH_ENTRIES = {
