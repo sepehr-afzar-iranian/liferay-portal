@@ -15,5 +15,12 @@ dependencies {
 }
 
 test {
+
+	// These tests modify a bundle prepared by build-test-batch.xml
+
+	onlyIf {
+		System.getProperty("liferay.home") != null
+	}
+
 	systemProperty "liferay.home", System.getProperty("liferay.home")
 }
