@@ -99,7 +99,7 @@ public class CSVBatchEngineExportTaskItemWriterTest
 		StringBundler sb = new StringBundler();
 
 		sb.append(StringUtil.merge(fieldNames, StringPool.COMMA));
-		sb.append(StringPool.NEW_LINE);
+		sb.append(System.lineSeparator());
 
 		for (Item item : items) {
 			for (String fieldName : fieldNames) {
@@ -125,7 +125,7 @@ public class CSVBatchEngineExportTaskItemWriterTest
 
 			sb.setIndex(sb.index() - 1);
 
-			sb.append(StringPool.NEW_LINE);
+			sb.append(System.lineSeparator());
 		}
 
 		return sb.toString();
