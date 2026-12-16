@@ -56,6 +56,7 @@ public class SplitPackagesTest {
 
 		final Set<Path> ignorePaths = new HashSet<>(
 			Arrays.asList(
+				portalPath.resolve("modules/node_modules"),
 				portalPath.resolve("portal-impl"),
 				portalPath.resolve("portal-test")));
 
