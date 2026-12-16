@@ -19,6 +19,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
+import java.nio.file.Path;
+
 import java.util.List;
 
 import org.junit.Assert;
@@ -85,8 +87,10 @@ public class LocationVariableResolverTest extends PowerMockito {
 
 			outputStream.flush();
 
+			Path path = file.toPath();
+
 			String value = _locationVariableResolver.resolve(
-				"${file://" + file.getAbsolutePath() + "}");
+				"${" + path.toUri() + "}");
 
 			Assert.assertEquals(expectedValue, value);
 		}
