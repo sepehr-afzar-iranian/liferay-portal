@@ -133,16 +133,18 @@ public class FileRequestChannelHandlerTest {
 		Queue<Object> queue = _embeddedChannel.outboundMessages();
 
 		Assert.assertEquals(2, queue.size());
-
-		if (deleteAfterFetch) {
-			Assert.assertTrue(Files.notExists(path));
-		}
-
 		Assert.assertEquals(
 			new FileResponse(path, data.length, fileTime.toMillis(), false),
 			queue.poll());
 		Assert.assertArrayEquals(
 			data, _readFileRegion((DefaultFileRegion)queue.poll()));
+
+		// Windows deletes a DELETE_ON_CLOSE file when its channel closes, not
+		// when it opens
+
+		if (deleteAfterFetch) {
+			Assert.assertTrue(Files.notExists(path));
+		}
 	}
 
 	protected void doTestFolderTransfer(boolean deleteAfterFetch)

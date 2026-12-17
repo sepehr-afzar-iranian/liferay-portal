@@ -92,8 +92,11 @@ public class FileRequestTest {
 
 		hash = HashUtil.hash(hash, _LAST_MODIFIED_TIME);
 
+		// FileRequest hashes the path string, which on Windows differs from
+		// the case insensitive Path hash
+
 		Assert.assertEquals(
-			HashUtil.hash(hash, _path), _fileRequest.hashCode());
+			HashUtil.hash(hash, _path.toString()), _fileRequest.hashCode());
 	}
 
 	@Test

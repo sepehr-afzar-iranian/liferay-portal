@@ -115,7 +115,10 @@ public class FileResponseTest {
 		int hash = HashUtil.hash(0, _FOLDER);
 
 		hash = HashUtil.hash(hash, _LAST_MODIFIED_TIME);
-		hash = HashUtil.hash(hash, _path);
+		// FileResponse hashes the path string, which on Windows differs from
+		// the case insensitive Path hash
+
+		hash = HashUtil.hash(hash, _path.toString());
 
 		Assert.assertEquals(
 			HashUtil.hash(hash, _SIZE), _fileResponse.hashCode());
