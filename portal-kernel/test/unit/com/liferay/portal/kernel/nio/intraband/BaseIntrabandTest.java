@@ -966,10 +966,15 @@ public class BaseIntrabandTest {
 				Assert.assertTrue(sendByteBuffer.hasRemaining());
 			}
 
-			sourceChannel.read(receiveByteBuffer);
+			// A Windows pipe can take more than one read to deliver the rest
+
+			sourceChannel.configureBlocking(true);
+
+			while (receiveByteBuffer.hasRemaining()) {
+				sourceChannel.read(receiveByteBuffer);
+			}
 
 			Assert.assertFalse(sendByteBuffer.hasRemaining());
-			Assert.assertFalse(receiveByteBuffer.hasRemaining());
 			Assert.assertTrue(count > 0);
 
 			sourceChannel.configureBlocking(true);
