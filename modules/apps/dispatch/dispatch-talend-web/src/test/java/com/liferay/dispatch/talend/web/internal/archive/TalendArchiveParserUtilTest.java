@@ -19,6 +19,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.util.FastDateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.FileUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.portal.util.FastDateFormatFactoryImpl;
 import com.liferay.portal.util.FileImpl;
@@ -97,8 +98,8 @@ public class TalendArchiveParserUtilTest {
 		Assert.assertTrue(talendArchive.hasJVMOptions());
 	}
 
-	private static String _toOSPath(String path) {
-		return path.replace('/', File.separatorChar);
+	private String _toOSPath(String path) {
+		return StringUtil.replace(path, '/', File.separatorChar);
 	}
 
 	private static final String[] _CLASS_PATH_ENTRIES = {

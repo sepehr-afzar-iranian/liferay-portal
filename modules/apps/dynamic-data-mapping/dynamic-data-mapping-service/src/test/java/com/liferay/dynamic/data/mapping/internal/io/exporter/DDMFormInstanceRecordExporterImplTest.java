@@ -511,7 +511,8 @@ public class DDMFormInstanceRecordExporterImplTest extends PowerMockito {
 		);
 
 		when(
-			ddmFormInstanceRecordExporterImpl.getModifiedDate(statusDate, locale)
+			ddmFormInstanceRecordExporterImpl.getModifiedDate(
+				statusDate, locale)
 		).thenCallRealMethod();
 
 		when(

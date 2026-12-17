@@ -62,9 +62,9 @@ public class NewEnvJVMTestRuleTest {
 
 		file.deleteOnExit();
 
-		Files.write(
-			path,
-			_toString(_getEnvironment()).getBytes(StandardCharsets.UTF_8));
+		String environment = _toString(_getEnvironment());
+
+		Files.write(path, environment.getBytes(StandardCharsets.UTF_8));
 
 		System.setProperty(_SYSTEM_PROPERTY_KEY_ENVIRONMENT, path.toString());
 	}

@@ -90,7 +90,7 @@ public class StreamUtilTest {
 
 	@Test
 	public void testReadFailure() throws IOException {
-		IOException ioException = new IOException();
+		IOException ioException1 = new IOException();
 		AtomicInteger closeCount = new AtomicInteger();
 
 		InputStream inputStream = new InputStream() {
@@ -102,7 +102,7 @@ public class StreamUtilTest {
 
 			@Override
 			public int read() throws IOException {
-				throw ioException;
+				throw ioException1;
 			}
 
 		};
@@ -113,7 +113,7 @@ public class StreamUtilTest {
 			Assert.fail();
 		}
 		catch (IOException ioException2) {
-			Assert.assertSame(ioException, ioException2);
+			Assert.assertSame(ioException1, ioException2);
 		}
 
 		Assert.assertEquals(1, closeCount.get());
@@ -124,7 +124,7 @@ public class StreamUtilTest {
 			Assert.fail();
 		}
 		catch (IOException ioException2) {
-			Assert.assertSame(ioException, ioException2);
+			Assert.assertSame(ioException1, ioException2);
 		}
 
 		Assert.assertEquals(2, closeCount.get());

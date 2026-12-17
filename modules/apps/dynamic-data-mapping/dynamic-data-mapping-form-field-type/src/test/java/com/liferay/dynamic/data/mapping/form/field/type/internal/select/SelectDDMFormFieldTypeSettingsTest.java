@@ -196,8 +196,7 @@ public class SelectDDMFormFieldTypeSettingsTest
 		Assert.assertTrue(
 			actions.toString(),
 			actions.contains(
-				"setVisible('amountValues', " +
-					"getValue('priceField'))"));
+				"setVisible('amountValues', getValue('priceField'))"));
 		Assert.assertTrue(
 			actions.toString(),
 			actions.contains(

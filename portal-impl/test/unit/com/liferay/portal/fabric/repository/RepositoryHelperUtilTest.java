@@ -16,6 +16,7 @@ package com.liferay.portal.fabric.repository;
 
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.CodeCoverageAssertor;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.io.File;
@@ -76,9 +77,7 @@ public class RepositoryHelperUtilTest {
 	}
 
 	private String _toUnixPath(Path path) {
-		String pathString = path.toString();
-
-		return pathString.replace(File.separatorChar, '/');
+		return StringUtil.replace(path.toString(), File.separatorChar, '/');
 	}
 
 }
