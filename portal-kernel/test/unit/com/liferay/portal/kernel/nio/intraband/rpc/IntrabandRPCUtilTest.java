@@ -191,7 +191,9 @@ public class IntrabandRPCUtilTest {
 
 		ByteBuffer byteBuffer = serializer.toByteBuffer();
 
-		byteBuffer.put(76, (byte)CharPool.UPPER_CASE_S);
+		// Not a case change, which a case insensitive file system would ignore
+
+		byteBuffer.put(76, (byte)CharPool.UPPER_CASE_X);
 
 		futureCompletionHandler.replied(
 			null,
