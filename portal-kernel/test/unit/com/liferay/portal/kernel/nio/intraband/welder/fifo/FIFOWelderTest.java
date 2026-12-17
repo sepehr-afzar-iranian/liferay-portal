@@ -18,16 +18,19 @@ import com.liferay.portal.kernel.nio.intraband.test.MockIntraband;
 import com.liferay.portal.kernel.nio.intraband.test.MockRegistrationReference;
 import com.liferay.portal.kernel.nio.intraband.welder.test.WelderTestUtil;
 import com.liferay.portal.kernel.test.rule.CodeCoverageAssertor;
+import com.liferay.portal.kernel.util.OSDetector;
 
 import java.io.File;
 import java.io.IOException;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -39,10 +42,22 @@ public class FIFOWelderTest {
 
 	@ClassRule
 	public static final CodeCoverageAssertor codeCoverageAssertor =
-		CodeCoverageAssertor.INSTANCE;
+		new CodeCoverageAssertor() {
+
+			@Override
+			public void appendAssertClasses(List<Class<?>> assertClasses) {
+				if (OSDetector.isWindows()) {
+					assertClasses.clear();
+				}
+			}
+
+		};
 
 	@Before
 	public void setUp() {
+		Assume.assumeFalse(
+			"mkfifo is not available on Windows", OSDetector.isWindows());
+
 		File tempFile = new File("tempFile");
 
 		tempFile.delete();
