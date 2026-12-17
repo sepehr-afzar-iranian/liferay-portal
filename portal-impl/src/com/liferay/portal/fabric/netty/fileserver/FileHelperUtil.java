@@ -16,10 +16,13 @@ package com.liferay.portal.fabric.netty.fileserver;
 
 import com.liferay.petra.io.BigEndianCodec;
 import com.liferay.petra.reflect.ReflectionUtil;
+import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -372,8 +375,12 @@ public class FileHelperUtil {
 
 						Path relativePath = sourcePath.relativize(file);
 
+						// Zip entry names always use forward slashes
+
 						ZipEntry zipEntry = new ZipEntry(
-							relativePath.toString());
+							StringUtil.replace(
+								relativePath.toString(), File.separatorChar,
+								CharPool.SLASH));
 
 						FileTime fileTime =
 							basicFileAttributes.lastModifiedTime();
