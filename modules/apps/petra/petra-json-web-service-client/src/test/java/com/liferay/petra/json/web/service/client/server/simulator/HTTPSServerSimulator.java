@@ -42,7 +42,11 @@ public class HTTPSServerSimulator {
 
 	public static final String HOST_ADDRESS = "localhost";
 
-	public static final int HOST_PORT = 9443;
+	public static int getPort() {
+		InetSocketAddress inetSocketAddress = _httpsServer.getAddress();
+
+		return inetSocketAddress.getPort();
+	}
 
 	public static void start(String tlsVersion) throws IOException {
 		if (_httpsServerSimulator != null) {
@@ -71,7 +75,10 @@ public class HTTPSServerSimulator {
 			   KeyStoreException, NoSuchAlgorithmException,
 			   UnrecoverableKeyException {
 
-		_httpsServer = HttpsServer.create(new InetSocketAddress(HOST_PORT), 0);
+		// Use a free port, since Windows does not release a stopped server's
+		// port immediately
+
+		_httpsServer = HttpsServer.create(new InetSocketAddress(0), 0);
 
 		SSLContext sslContext = SSLContext.getInstance(tlsVersion);
 

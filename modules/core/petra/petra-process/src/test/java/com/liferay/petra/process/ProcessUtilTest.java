@@ -111,13 +111,13 @@ public class ProcessUtilTest {
 
 		Assert.assertEquals(
 			StringBundler.concat(
-				Echo.buildMessage(true, 0), "\n", Echo.buildMessage(true, 1),
-				"\n"),
+				Echo.buildMessage(true, 0), System.lineSeparator(),
+				Echo.buildMessage(true, 1), System.lineSeparator()),
 			new String(objectValuePair.getKey()));
 		Assert.assertEquals(
 			StringBundler.concat(
-				Echo.buildMessage(false, 0), "\n", Echo.buildMessage(false, 1),
-				"\n"),
+				Echo.buildMessage(false, 0), System.lineSeparator(),
+				Echo.buildMessage(false, 1), System.lineSeparator()),
 			new String(objectValuePair.getValue()));
 	}
 

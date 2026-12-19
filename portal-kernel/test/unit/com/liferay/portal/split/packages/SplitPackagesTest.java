@@ -54,8 +54,15 @@ public class SplitPackagesTest {
 			portalImplPath, portalPath, moduleMap,
 			portalImplPath.resolve("src"));
 
+		// The fork keeps the stock audit web module here next to its own
+		// redesigned copy in modules/apps
+
 		final Set<Path> ignorePaths = new HashSet<>(
 			Arrays.asList(
+				portalPath.resolve(
+					"modules/dxp/apps/portal-security-audit" +
+						"/portal-security-audit-web"),
+				portalPath.resolve("modules/node_modules"),
 				portalPath.resolve("portal-impl"),
 				portalPath.resolve("portal-test")));
 

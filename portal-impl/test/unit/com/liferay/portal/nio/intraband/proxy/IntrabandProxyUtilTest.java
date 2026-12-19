@@ -2068,7 +2068,7 @@ public class IntrabandProxyUtilTest {
 
 					Assert.assertEquals(
 						logRecord.getMessage(),
-						"Dumpped class ".concat(filePath));
+						"Dumpped class ".concat(classFile.getAbsolutePath()));
 				}
 			}
 

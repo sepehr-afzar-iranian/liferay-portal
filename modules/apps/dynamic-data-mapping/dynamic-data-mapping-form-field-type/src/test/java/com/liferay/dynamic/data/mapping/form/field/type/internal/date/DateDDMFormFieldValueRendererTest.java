@@ -22,18 +22,26 @@ import com.liferay.dynamic.data.mapping.storage.DDMFormValues;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.language.Language;
+import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.util.DateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.FastDateFormatFactoryUtil;
+import com.liferay.portal.kernel.util.LocaleThreadLocal;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.portal.util.DateFormatFactoryImpl;
 import com.liferay.portal.util.FastDateFormatFactoryImpl;
+
+import java.util.Locale;
 
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
+
+import org.mockito.Matchers;
+import org.mockito.Mockito;
 
 /**
  * @author Bruno Basto
@@ -49,6 +57,7 @@ public class DateDDMFormFieldValueRendererTest {
 	public void setUp() {
 		setUpDateFormatFactoryUtil();
 		setUpFastDateFormatFactoryUtil();
+		setUpLanguageUtil();
 	}
 
 	@Test
@@ -81,6 +90,22 @@ public class DateDDMFormFieldValueRendererTest {
 			dateDDMFormFieldValueRenderer.render(
 				ddmFormFieldValue, LocaleUtil.BRAZIL));
 
+		// The Persian date is only correct when the portal default is fa_IR
+
+		Locale faIRLocale = new Locale("fa", "IR");
+
+		LocaleThreadLocal.setDefaultLocale(faIRLocale);
+
+		try {
+			Assert.assertEquals(
+				"1393-11-05",
+				dateDDMFormFieldValueRenderer.render(
+					ddmFormFieldValue, faIRLocale));
+		}
+		finally {
+			LocaleThreadLocal.setDefaultLocale(null);
+		}
+
 		ddmFormFieldValue.setValue(new UnlocalizedValue(""));
 
 		Assert.assertEquals(
@@ -102,6 +127,21 @@ public class DateDDMFormFieldValueRendererTest {
 
 		fastDateFormatFactoryUtil.setFastDateFormatFactory(
 			new FastDateFormatFactoryImpl());
+	}
+
+	protected void setUpLanguageUtil() {
+		Language language = Mockito.mock(Language.class);
+
+		Mockito.when(
+			language.getLanguageId(Matchers.any(Locale.class))
+		).thenAnswer(
+			invocation -> LocaleUtil.toLanguageId(
+				(Locale)invocation.getArguments()[0])
+		);
+
+		LanguageUtil languageUtil = new LanguageUtil();
+
+		languageUtil.setLanguage(language);
 	}
 
 }

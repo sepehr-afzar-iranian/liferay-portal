@@ -16,11 +16,20 @@ package com.liferay.portal.kernel.test.rule;
 
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 
+import java.io.File;
+import java.io.IOException;
+
 import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,20 +51,43 @@ import org.junit.Test;
 public class NewEnvJVMTestRuleTest {
 
 	@BeforeClass
-	public static void setUpClass() {
-		System.setProperty(
-			_SYSTEM_PROPERTY_KEY_ENVIRONMENT, _toString(_getEnvironment()));
+	public static void setUpClass() throws IOException {
+
+		// Pass the environment through a file, since it can make the command
+		// line too long on Windows
+
+		Path path = Files.createTempFile("NewEnvJVMTestRuleTest", null);
+
+		File file = path.toFile();
+
+		file.deleteOnExit();
+
+		String environment = _toString(_getEnvironment());
+
+		Files.write(path, environment.getBytes(StandardCharsets.UTF_8));
+
+		System.setProperty(_SYSTEM_PROPERTY_KEY_ENVIRONMENT, path.toString());
 	}
 
 	@Before
-	public void setUp() {
+	public void setUp() throws IOException {
 		Assert.assertEquals(0, _counter.getAndIncrement());
 		Assert.assertNull(_processId);
 
 		_processId = getProcessId();
 
-		_parentEnvironment = _fromString(
-			System.getProperty(_SYSTEM_PROPERTY_KEY_ENVIRONMENT));
+		String environmentFileName = System.getProperty(
+			_SYSTEM_PROPERTY_KEY_ENVIRONMENT);
+
+		if (environmentFileName == null) {
+			_parentEnvironment = _fromString(null);
+		}
+		else {
+			_parentEnvironment = _fromString(
+				new String(
+					Files.readAllBytes(Paths.get(environmentFileName)),
+					StandardCharsets.UTF_8));
+		}
 	}
 
 	@After
@@ -251,7 +283,10 @@ public class NewEnvJVMTestRuleTest {
 			String[] parts = StringUtil.split(entry, _SEPARATOR_KEY_VALUE);
 
 			if (parts.length == 1) {
-				map.put(parts[0], null);
+
+				// Environment variables can be set to an empty value
+
+				map.put(parts[0], StringPool.BLANK);
 			}
 			else {
 				map.put(parts[0], parts[1]);

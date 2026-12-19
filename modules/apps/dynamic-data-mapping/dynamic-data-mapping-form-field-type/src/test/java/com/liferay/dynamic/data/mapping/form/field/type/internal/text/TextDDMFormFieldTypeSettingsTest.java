@@ -196,7 +196,7 @@ public class TextDDMFormFieldTypeSettingsTest
 
 		actions = ddmFormRule2.getActions();
 
-		Assert.assertEquals(actions.toString(), 8, actions.size());
+		Assert.assertEquals(actions.toString(), 11, actions.size());
 		Assert.assertTrue(
 			actions.toString(),
 			actions.contains(
@@ -236,6 +236,21 @@ public class TextDDMFormFieldTypeSettingsTest
 			actions.contains(
 				"setVisible('options', contains(getValue('dataSourceType'), " +
 					"\"manual\") and getValue('autocomplete'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('priceField', " +
+					"getBooleanProp('advanced.form.builder.pricefield'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('uniqueField', " +
+					"getBooleanProp('advanced.form.builder.uniquefield'))"));
+		Assert.assertTrue(
+			actions.toString(),
+			actions.contains(
+				"setVisible('mobileField', " +
+					"getBooleanProp('advanced.form.builder.mobileField'))"));
 
 		DDMFormRule ddmFormRule3 = ddmFormRules.get(3);
 

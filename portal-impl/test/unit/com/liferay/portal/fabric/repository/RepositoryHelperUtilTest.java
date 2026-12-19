@@ -16,7 +16,10 @@ package com.liferay.portal.fabric.repository;
 
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.CodeCoverageAssertor;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
+
+import java.io.File;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -58,7 +61,7 @@ public class RepositoryHelperUtilTest {
 		Pattern pattern = Pattern.compile(
 			"repository/remoteFile-\\d+-" + currentId);
 
-		Matcher matcher = pattern.matcher(repositoryFilePath.toString());
+		Matcher matcher = pattern.matcher(_toUnixPath(repositoryFilePath));
 
 		Assert.assertTrue(matcher.find());
 
@@ -68,9 +71,13 @@ public class RepositoryHelperUtilTest {
 		pattern = Pattern.compile(
 			"repository/remoteFile-\\d+-" + (currentId + 1) + ".xyz");
 
-		matcher = pattern.matcher(repositoryFilePath.toString());
+		matcher = pattern.matcher(_toUnixPath(repositoryFilePath));
 
 		Assert.assertTrue(matcher.find());
+	}
+
+	private String _toUnixPath(Path path) {
+		return StringUtil.replace(path.toString(), File.separatorChar, '/');
 	}
 
 }

@@ -19,6 +19,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.util.FastDateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.FileUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.portal.util.FastDateFormatFactoryImpl;
 import com.liferay.portal.util.FileImpl;
@@ -68,7 +69,7 @@ public class TalendArchiveParserUtilTest {
 
 		for (String classPathEntry : _CLASS_PATH_ENTRIES) {
 			sb.append(jobDirectory);
-			sb.append(classPathEntry);
+			sb.append(_toOSPath(classPathEntry));
 			sb.append(File.pathSeparator);
 		}
 
@@ -84,7 +85,8 @@ public class TalendArchiveParserUtilTest {
 		Assert.assertEquals("Liferay", contextProperties.getProperty("prefix"));
 
 		Assert.assertEquals(
-			jobDirectory + _JOB_JAR_PATH, talendArchive.getJobJarPath());
+			jobDirectory + _toOSPath(_JOB_JAR_PATH),
+			talendArchive.getJobJarPath());
 
 		String jobMainClassFQN = talendArchive.getJobMainClassFQN();
 
@@ -94,6 +96,10 @@ public class TalendArchiveParserUtilTest {
 		Assert.assertEquals(
 			"-Xms256M -Xmx1024M", talendArchive.getJVMOptions());
 		Assert.assertTrue(talendArchive.hasJVMOptions());
+	}
+
+	private String _toOSPath(String path) {
+		return StringUtil.replace(path, '/', File.separatorChar);
 	}
 
 	private static final String[] _CLASS_PATH_ENTRIES = {

@@ -153,6 +153,12 @@ public class CodeCoverageAssertor implements TestRule {
 			includes = _generateIncludes(classLoader, className);
 		}
 
+		// Whip would retransform every loaded class for empty includes
+
+		if (includes.length == 0) {
+			return className;
+		}
+
 		try {
 			_DYNAMICALLY_INSTRUMENT_METHOD.invoke(null, includes, _excludes);
 		}

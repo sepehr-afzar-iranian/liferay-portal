@@ -72,7 +72,7 @@ public class SecureXMLFactoryProviderImplTest {
 
 	@Test
 	public void testNewDocumentBuilderFactory() throws Throwable {
-		XMLSecurityTest documentBuilderTest = new XMLSecurityTest() {
+		XMLSecurityTestCase documentBuilderTest = new XMLSecurityTestCase() {
 
 			@Override
 			public void run(String xml) throws Exception {
@@ -126,7 +126,7 @@ public class SecureXMLFactoryProviderImplTest {
 
 	@Test
 	public void testNewXMLInputFactory() throws Throwable {
-		XMLSecurityTest xmlInputFactoryTest = new XMLSecurityTest() {
+		XMLSecurityTestCase xmlInputFactoryTest = new XMLSecurityTestCase() {
 
 			@Override
 			public void run(String xml) throws Exception {
@@ -179,7 +179,7 @@ public class SecureXMLFactoryProviderImplTest {
 
 	@Test
 	public void testNewXMLReader() throws Throwable {
-		XMLSecurityTest xmlReaderTest = new XMLSecurityTest() {
+		XMLSecurityTestCase xmlReaderTest = new XMLSecurityTestCase() {
 
 			@Override
 			public void run(String xml) throws Exception {
@@ -254,7 +254,7 @@ public class SecureXMLFactoryProviderImplTest {
 	}
 
 	protected void runXMLSecurityTest(
-			XMLSecurityTest xmlSecurityTest, String xml,
+			XMLSecurityTestCase xmlSecurityTest, String xml,
 			Class<? extends Throwable> expectedException, String failMessage)
 		throws Throwable {
 
@@ -285,7 +285,7 @@ public class SecureXMLFactoryProviderImplTest {
 	}
 
 	protected void runXMLSecurityTest(
-			XMLSecurityTest xmlSecurityTest, String xml,
+			XMLSecurityTestCase xmlSecurityTest, String xml,
 			Class<? extends Throwable> disableXMLSecurityExpectedException,
 			String disableXMLSecurityFailMessage,
 			Class<? extends Throwable> enableXMLSecurityExpectedException,
@@ -325,7 +325,7 @@ public class SecureXMLFactoryProviderImplTest {
 
 	private SecureXMLFactoryProviderImpl _secureXMLFactoryProviderImpl;
 
-	private abstract class XMLSecurityTest {
+	private abstract class XMLSecurityTestCase {
 
 		public abstract void run(String xml) throws Exception;
 

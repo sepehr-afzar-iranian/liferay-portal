@@ -80,6 +80,32 @@ public class ServiceContextAdviceTest {
 	}
 
 	@Test
+	public void testWithException() throws Throwable {
+		ServiceContext serviceContext = new ServiceContext();
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		Method method = ReflectionTestUtil.getMethod(
+			TestInterceptedClass.class, "method", ServiceContext.class,
+			String.class);
+
+		AopMethodInvocation aopMethodInvocation = _createTestMethodInvocation(
+			method);
+
+		try {
+			aopMethodInvocation.proceed(
+				new Object[] {new ServiceContext(), null});
+
+			Assert.fail();
+		}
+		catch (UnsupportedOperationException unsupportedOperationException) {
+		}
+
+		Assert.assertSame(
+			serviceContext, ServiceContextThreadLocal.popServiceContext());
+	}
+
+	@Test
 	public void testWithNoArguments() {
 		Method method = ReflectionTestUtil.getMethod(
 			TestInterceptedClass.class, "method");
@@ -183,6 +209,11 @@ public class ServiceContextAdviceTest {
 					serviceContext,
 					ServiceContextThreadLocal.getServiceContext());
 			}
+		}
+
+		@SuppressWarnings("unused")
+		public void method(ServiceContext serviceContext, String string) {
+			throw new UnsupportedOperationException();
 		}
 
 		@SuppressWarnings("unused")

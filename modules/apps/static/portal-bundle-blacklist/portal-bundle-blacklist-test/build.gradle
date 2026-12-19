@@ -13,6 +13,13 @@ dependencies {
 }
 
 test {
+
+	// These tests modify a bundle prepared by build-test-batch.xml
+
+	onlyIf {
+		System.getProperty("liferay.home") != null
+	}
+
 	systemProperty "blacklist.config.name", System.getProperty("blacklist.config.name")
 	systemProperty "liferay.home", System.getProperty("liferay.home")
 }
