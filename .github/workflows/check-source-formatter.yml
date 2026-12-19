@@ -1,4 +1,88 @@
 jobs:
+    CoreUnitTests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v2
+            - name: Set up JDK 8
+              uses: actions/setup-java@v2
+              with:
+                  distribution: "adopt"
+                  java-version: "8"
+            - name: create backup from build.properties file
+              run: mv build.properties build.properties.bak
+            - name: Change Some Values in build.properties File
+              run: >
+                  cat build.properties.bak | sed 's/#baseline.jar.report.level=off/baseline.jar.report.level=off/g ; s/baseline.jar.report.level=persist/#baseline.jar.report.level=persist/g ; s/org.gradle.daemon=true/org.gradle.daemon=false/g' > build.properties
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              name: Build with Ant
+              run: ant compile install-portal-snapshots
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              name: Test portal-kernel # EmptyTempDirTest needs a stopped Tomcat bundle and ReleaseVersionsTest needs other release branches
+              run: ant test-unit -Djunit.halt.on.failure=true '-Djunit.test.excludes=.*(EmptyTempDirTest|ReleaseVersionsTest).*'
+              working-directory: ./portal-kernel
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              name: Test portal-impl
+              run: ant test-unit -Djunit.halt.on.failure=true
+              working-directory: ./portal-impl
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              name: Test util-java
+              run: ant test-unit -Djunit.halt.on.failure=true
+              working-directory: ./util-java
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              name: Test util-taglib
+              run: ant test-unit -Djunit.halt.on.failure=true
+              working-directory: ./util-taglib
+    ModuleUnitTests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v2
+              with:
+                  fetch-depth: 0
+            - id: modules
+              name: Find changed modules # the nearest folder with a build.gradle above each changed file
+              run: |
+                  tasks=""
+                  while read -r file; do
+                      dir=$(dirname "$file")
+                      while test "$dir" != "modules" && test "$dir" != "."; do
+                          if test -f "$dir/build.gradle"; then
+                              tasks="$tasks :$(echo "${dir#modules/}" | tr / :):test"
+                              break
+                          fi
+                          dir=$(dirname "$dir")
+                      done
+                  done < <(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- modules)
+                  tasks=$(printf '%s\n' $tasks | sort -u | xargs)
+                  echo "Changed module test tasks: ${tasks:-none}"
+                  echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+            - if: ${{steps.modules.outputs.tasks != ''}}
+              name: Set up JDK 8
+              uses: actions/setup-java@v2
+              with:
+                  distribution: "adopt"
+                  java-version: "8"
+            - if: ${{steps.modules.outputs.tasks != ''}}
+              name: create backup from build.properties file
+              run: mv build.properties build.properties.bak
+            - if: ${{steps.modules.outputs.tasks != ''}}
+              name: Change Some Values in build.properties File
+              run: >
+                  cat build.properties.bak | sed 's/#baseline.jar.report.level=off/baseline.jar.report.level=off/g ; s/baseline.jar.report.level=persist/#baseline.jar.report.level=persist/g ; s/org.gradle.daemon=true/org.gradle.daemon=false/g' > build.properties
+            - env:
+                  ANT_OPTS: "-Xmx2g"
+              if: ${{steps.modules.outputs.tasks != ''}}
+              name: Build with Ant # modules compile against this fork's portal snapshots
+              run: ant compile install-portal-snapshots
+            - env:
+                  TASKS: ${{steps.modules.outputs.tasks}}
+              if: ${{steps.modules.outputs.tasks != ''}}
+              name: Test changed modules
+              run: ./gradlew -p modules $TASKS --continue
     PreCommit:
         runs-on: ubuntu-latest
         steps:
