@@ -17,6 +17,13 @@ jobs:
                   ANT_OPTS: "-Xmx2g"
               name: Build with Ant
               run: ant compile install-portal-snapshots
+            - continue-on-error: true
+              name: Diagnose test JVM launch # temporary
+              run: |
+                  which -a java
+                  java -version
+                  ant -v test-class -Dtest.class=AtomCollectionAdapterRegistryUtilTest 2>&1 | grep -E -A30 "Executing 'java'|Cannot run program|Caused by|error=|Process fork failed" | cut -c1-400 | head -150
+              working-directory: ./portal-kernel
             - env:
                   ANT_OPTS: "-Xmx2g"
               name: Test portal-kernel # EmptyTempDirTest needs a stopped Tomcat bundle and ReleaseVersionsTest needs other release branches
