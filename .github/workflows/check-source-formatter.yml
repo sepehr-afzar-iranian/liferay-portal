@@ -17,32 +17,25 @@ jobs:
                   ANT_OPTS: "-Xmx2g"
               name: Build with Ant
               run: ant compile install-portal-snapshots
-            - continue-on-error: true
-              name: Diagnose test JVM launch # temporary
-              run: |
-                  which -a java
-                  java -version
-                  ant -v test-class -Dtest.class=AtomCollectionAdapterRegistryUtilTest 2>&1 | grep -E -A30 "Executing 'java'|Cannot run program|Caused by|error=|Process fork failed" | cut -c1-400 | head -150
-              working-directory: ./portal-kernel
             - env:
                   ANT_OPTS: "-Xmx2g"
-              name: Test portal-kernel # EmptyTempDirTest needs a stopped Tomcat bundle and ReleaseVersionsTest needs other release branches
-              run: ant test-unit -Djunit.halt.on.failure=true '-Djunit.test.excludes=.*(EmptyTempDirTest|ReleaseVersionsTest).*'
+              name: Test portal-kernel # test-unit leaves junit.jvm.override unset, unlike test-class. EmptyTempDirTest needs a stopped Tomcat bundle and ReleaseVersionsTest needs other release branches
+              run: ant test-unit -Djunit.halt.on.failure=true -Djunit.jvm.override=java '-Djunit.test.excludes=.*(EmptyTempDirTest|ReleaseVersionsTest).*'
               working-directory: ./portal-kernel
             - env:
                   ANT_OPTS: "-Xmx2g"
               name: Test portal-impl
-              run: ant test-unit -Djunit.halt.on.failure=true
+              run: ant test-unit -Djunit.halt.on.failure=true -Djunit.jvm.override=java
               working-directory: ./portal-impl
             - env:
                   ANT_OPTS: "-Xmx2g"
               name: Test util-java
-              run: ant test-unit -Djunit.halt.on.failure=true
+              run: ant test-unit -Djunit.halt.on.failure=true -Djunit.jvm.override=java
               working-directory: ./util-java
             - env:
                   ANT_OPTS: "-Xmx2g"
               name: Test util-taglib
-              run: ant test-unit -Djunit.halt.on.failure=true
+              run: ant test-unit -Djunit.halt.on.failure=true -Djunit.jvm.override=java
               working-directory: ./util-taglib
     ModuleUnitTests:
         runs-on: ubuntu-latest
