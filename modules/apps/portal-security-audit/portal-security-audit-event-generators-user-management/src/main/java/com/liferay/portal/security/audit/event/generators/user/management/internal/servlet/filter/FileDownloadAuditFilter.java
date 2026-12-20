@@ -14,6 +14,8 @@
 
 package com.liferay.portal.security.audit.event.generators.user.management.internal.servlet.filter;
 
+import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.audit.AuditMessage;
 import com.liferay.portal.kernel.audit.AuditRouter;
@@ -23,10 +25,14 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.servlet.BaseFilter;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
 import com.liferay.portal.security.audit.event.generators.util.AuditMessageBuilder;
+
+import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
@@ -152,6 +158,28 @@ public class FileDownloadAuditFilter extends BaseFilter {
 			JSONObject additionalInfoJSONObject =
 				auditMessage.getAdditionalInfo();
 
+			if (key.equals("UUID")) {
+
+				// Covers /documents/ and LAR export (portlet_file_entry) URLs
+
+				List<DLFileEntry> dlFileEntries =
+					_dlFileEntryLocalService.getDLFileEntriesByUuidAndCompanyId(
+						value, _portal.getCompanyId(httpServletRequest));
+
+				if (!dlFileEntries.isEmpty()) {
+					additionalInfoJSONObject.put(key, value);
+
+					key = "Name";
+					value = dlFileEntries.get(0).getFileName();
+				}
+				else if (!_UUID_PATTERN.matcher(value).matches()) {
+
+					// Static files (theme images etc.) end in a name, not a UUID
+
+					key = "Name";
+				}
+			}
+
 			additionalInfoJSONObject.put(key, value);
 
 			int status = httpServletResponse.getStatus();
@@ -171,7 +199,6 @@ public class FileDownloadAuditFilter extends BaseFilter {
 			StringBuilder sb = new StringBuilder();
 
 			sb.append("File with the ");
-			sb.append(StringPool.SPACE);
 			sb.append(key);
 			sb.append(StringPool.SPACE);
 			sb.append(value);
@@ -192,10 +219,19 @@ public class FileDownloadAuditFilter extends BaseFilter {
 		}
 	}
 
+	private static final Pattern _UUID_PATTERN = Pattern.compile(
+		"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		FileDownloadAuditFilter.class);
 
 	@Reference
 	private AuditRouter _auditRouter;
+
+	@Reference
+	private DLFileEntryLocalService _dlFileEntryLocalService;
+
+	@Reference
+	private Portal _portal;
 
 }

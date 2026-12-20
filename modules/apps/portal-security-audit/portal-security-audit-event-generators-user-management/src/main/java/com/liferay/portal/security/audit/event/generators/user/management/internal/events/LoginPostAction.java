@@ -28,7 +28,10 @@ import com.liferay.portal.kernel.model.UserTracker;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.servlet.PortalSessionContext;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.PrefsPropsUtil;
+import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.PropsUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.liveusers.LiveUsers;
@@ -74,11 +77,16 @@ public class LoginPostAction extends Action {
 
 			long ldapServerId = user.getLdapServerId();
 
+			// The screen name is the account name used to log in (for AD, the
+			// sAMAccountName), so the entry names the exact account
+
 			AuditMessage auditMessage = new AuditMessage(
 				EventTypes.LOGIN, user.getCompanyId(), userId, userFullName,
 				User.class.getName(), String.valueOf(userId),
 				AuditMessageHelperUtil.getMessage(
-					EventTypes.LOGIN, null, userFullName, ldapServerId));
+					EventTypes.LOGIN, null,
+					userFullName + " (" + user.getScreenName() + ")",
+					ldapServerId));
 
 			boolean ldap = false;
 
@@ -86,7 +94,13 @@ public class LoginPostAction extends Action {
 				ldap = true;
 			}
 
-			JSONObject additionalInfoJSONObject = JSONUtil.put("ldap", ldap);
+			JSONObject additionalInfoJSONObject = JSONUtil.put(
+				"ldap", ldap
+			).put(
+				"screenName", user.getScreenName()
+			).put(
+				"emailAddress", user.getEmailAddress()
+			);
 
 			if (ldap) {
 				additionalInfoJSONObject.put("ldapServerId", ldapServerId);
@@ -108,6 +122,27 @@ public class LoginPostAction extends Action {
 		catch (Exception exception) {
 			if (_log.isWarnEnabled()) {
 				_log.warn("Unable to route audit message", exception);
+			}
+		}
+
+		// The admin sets the timeout per instance; the servlet container never
+		// sees it, so apply it to the session here
+
+		try {
+			int timeout = PrefsPropsUtil.getInteger(
+				_portal.getCompanyId(httpServletRequest),
+				PropsKeys.SESSION_TIMEOUT,
+				GetterUtil.getInteger(PropsUtil.get(PropsKeys.SESSION_TIMEOUT)));
+
+			if (timeout > 0) {
+				HttpSession httpSession = httpServletRequest.getSession();
+
+				httpSession.setMaxInactiveInterval(timeout * 60);
+			}
+		}
+		catch (Exception exception) {
+			if (_log.isWarnEnabled()) {
+				_log.warn("Unable to set session timeout", exception);
 			}
 		}
 
@@ -164,11 +199,21 @@ public class LoginPostAction extends Action {
 							sb.append(userId);
 						}
 
-						sb.append("'s session was expired due to simultaneous logins");
+						sb.append("'s session from IP ");
+						sb.append(userTracker.getRemoteAddr());
+						sb.append(" was expired due to a simultaneous login from IP ");
+						sb.append(httpServletRequest.getRemoteAddr());
 
 						AuditMessage auditMessage = new AuditMessage("INVALIDATE SESSION", companyId, userId, userFullName, User.class.getName(), String.valueOf(userId), sb.toString());
 
-						auditMessage.setAdditionalInfo(JSONUtil.put("sessionId", userSession.getId()));
+						auditMessage.setAdditionalInfo(
+							JSONUtil.put(
+								"expiredSessionIP", userTracker.getRemoteAddr()
+							).put(
+								"newSessionIP", httpServletRequest.getRemoteAddr()
+							).put(
+								"sessionId", userSession.getId()
+							));
 
 						_auditRouter.route(auditMessage);
 					}

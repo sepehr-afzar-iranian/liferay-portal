@@ -7900,7 +7900,9 @@ public class PortalImpl implements Portal {
 			return false;
 		}
 
-		int timeout = PrefsPropsUtil.getInteger(PropsKeys.SESSION_TIMEOUT);
+		int timeout = PrefsPropsUtil.getInteger(
+			ticket.getCompanyId(), PropsKeys.SESSION_TIMEOUT,
+			PropsValues.SESSION_TIMEOUT);
 
 		Date expirationDate = new Date(
 			System.currentTimeMillis() +

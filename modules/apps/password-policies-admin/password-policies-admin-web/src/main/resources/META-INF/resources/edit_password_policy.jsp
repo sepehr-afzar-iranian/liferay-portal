@@ -25,6 +25,7 @@ if (passwordPolicy == null) {
 	passwordPolicy = new PasswordPolicyImpl();
 
 	passwordPolicy.setNew(true);
+	passwordPolicy.setCheckSyntax(true);
 	passwordPolicy.setLockout(true);
 	passwordPolicy.setMinSymbols(1);
 }
