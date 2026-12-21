@@ -77,6 +77,10 @@ export default function findUnsupportedContent(content) {
 			.sort();
 	}
 	catch (error) {
+		if (process.env.NODE_ENV === 'development') {
+			console.error(error);
+		}
+
 		return ['(round trip failed)'];
 	}
 }

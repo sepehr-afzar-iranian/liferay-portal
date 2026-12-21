@@ -25,6 +25,7 @@ export default function TranslationSelector({
 	return (
 		<ClayDropDown
 			active={active}
+			hasLeftSymbols
 			onActiveChange={setActive}
 			trigger={
 				<ClayButton

@@ -83,7 +83,7 @@ export default function BaseRole({
 						id="role-name"
 						onChange={(event) => handleInputChange(event)}
 						onFocus={() => handleInputFocus()}
-						placeholder="Search"
+						placeholder={Liferay.Language.get('search')}
 						value={fieldValues.name}
 					/>
 
