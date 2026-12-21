@@ -1,11 +1,4 @@
-:root {
-	--kaleo-node-branch-icon: light-dark(#ffb46e, #fdd7b4);
-	--kaleo-node-flow-icon: light-dark(#4b9bff, #9ac6fc);
-	--kaleo-node-highlight-blue-bg: light-dark(#f0f5ff, #2952a3);
-	--kaleo-node-highlight-red-bg: light-dark(#f48989, #a32929);
-	--kaleo-node-join-icon: light-dark(#7785ff, #b4bcfd);
-	--kaleo-node-task-icon: light-dark(#50d2a0, #90dec0);
-}
+// Literal colors: the RTL conversion drops rules that use var().
 
 .base-node {
 	position: relative;
@@ -54,13 +47,13 @@
 	&.end-node,
 	&.start-node {
 		.node-icon svg {
-			fill: var(--kaleo-node-flow-icon);
+			fill: #4b9bff;
 		}
 	}
 
 	&.task-node {
 		.node-icon svg {
-			fill: var(--kaleo-node-task-icon);
+			fill: #50d2a0;
 		}
 	}
 
@@ -68,14 +61,14 @@
 	&.fork-node,
 	&.state-node {
 		.node-icon svg {
-			fill: var(--kaleo-node-branch-icon);
+			fill: #ffb46e;
 		}
 	}
 
 	&.join-node,
 	&.join-xor-node {
 		.node-icon svg {
-			fill: var(--kaleo-node-join-icon);
+			fill: #7785ff;
 		}
 	}
 }
@@ -87,12 +80,12 @@
 	width: 290px;
 
 	&.blue {
-		background: var(--kaleo-node-highlight-blue-bg);
+		background: #f0f5ff;
 		border: 2px solid $primary;
 	}
 
 	&.red {
-		background: var(--kaleo-node-highlight-red-bg);
+		background: #f48989;
 		border: 2px solid $danger;
 	}
 }
