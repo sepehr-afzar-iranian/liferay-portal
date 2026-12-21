@@ -17,6 +17,7 @@
 <%@ include file="/definition/init.jsp" %>
 
 <%@ page import="com.liferay.portal.kernel.util.HashMapBuilder" %><%@
+page import="com.liferay.portal.kernel.util.LocaleUtil" %><%@
 page import="com.liferay.portal.kernel.util.LocalizationUtil" %>
 
 <%@ page import="java.util.HashMap" %><%@
@@ -64,6 +65,18 @@ for (String languageId : languageIds) {
 if (!titlesPosted && (workflowDefinition != null)) {
 	for (Map.Entry<Locale, String> entry : LocalizationUtil.getLocalizationMap(workflowDefinition.getTitle()).entrySet()) {
 		translations.put(LanguageUtil.getLanguageId(entry.getKey()), entry.getValue());
+	}
+
+	// Publish requires a title in the portal default language; like stock 7.3's input-localized, fill it with the title's fallback value
+
+	String portalDefaultLanguageId = LanguageUtil.getLanguageId(LocaleUtil.getDefault());
+
+	if (!translations.containsKey(portalDefaultLanguageId)) {
+		String fallbackTitle = LocalizationUtil.getLocalization(workflowDefinition.getTitle(), portalDefaultLanguageId);
+
+		if (!fallbackTitle.isEmpty()) {
+			translations.put(portalDefaultLanguageId, fallbackTitle);
+		}
 	}
 }
 
