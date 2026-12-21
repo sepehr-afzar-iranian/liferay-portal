@@ -33,35 +33,35 @@ export default function BaseRole({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [defaultFieldValue]);
 	useEffect(() => {
-		const makeFetch = async () => {
-			setLoading(true);
-			const response = await retrieveRoles();
+		// Promises, not async/await: 7.3 ships no regeneratorRuntime.
 
-			const {items = []} = await response.json();
+		setLoading(true);
 
-			setRoleItems(items);
-			setLoading(false);
-		};
-		makeFetch();
+		retrieveRoles()
+			.then((response) => response.json())
+			.then(({items = []}) => setRoleItems(items))
+			.catch(() => {})
+			.then(() => setLoading(false));
 	}, []);
 	const handleInputFocus = () => {
 		setFilter(fieldValues.name === '');
 		setActive(true);
 	};
 	const handleInputChange = (event) => {
-		event.persist();
+		const name = event.target.value;
+
 		if (!filter) {
 			setFilter(true);
 		}
 		setFieldValues((previousValues) => ({
 			...previousValues,
-			name: event.target.value,
+			name,
 		}));
 	};
 	const filteredItems = useMemo(() => {
 		return roleItems.filter((item) =>
 			filter
-				? item.name.toLowerCase().match(fieldValues.name.toLowerCase())
+				? item.name.toLowerCase().includes(fieldValues.name.toLowerCase())
 				: item
 		);
 		// eslint-disable-next-line react-hooks/exhaustive-deps

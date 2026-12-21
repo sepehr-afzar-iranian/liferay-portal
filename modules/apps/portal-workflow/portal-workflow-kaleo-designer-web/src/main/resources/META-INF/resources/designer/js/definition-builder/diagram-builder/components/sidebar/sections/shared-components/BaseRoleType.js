@@ -97,7 +97,9 @@ export function BaseRoleType({
 		Object.keys(getRolesInfo()).filter((item) =>
 			!filterRoleType
 				? item
-				: item?.toLowerCase().match(selectedRoleType?.toLowerCase())
+				: item
+						.toLowerCase()
+						.includes((selectedRoleType || '').toLowerCase())
 		);
 	const roleNameInputFocus = () => {
 		setFilterRoleName(selectedRoleName === '');
@@ -166,14 +168,15 @@ export function BaseRoleType({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [autoCreate, roleName, roleType]);
 	useEffect(() => {
-		const makeFetch = async () => {
-			setLoading(true);
-			const rolesResponse = await retrieveRoles();
-			const {items = []} = await rolesResponse.json();
-			setRoles(items);
-			setLoading(false);
-		};
-		makeFetch();
+		// Promises, not async/await: 7.3 ships no regeneratorRuntime.
+
+		setLoading(true);
+
+		retrieveRoles()
+			.then((response) => response.json())
+			.then(({items = []}) => setRoles(items))
+			.catch(() => {})
+			.then(() => setLoading(false));
 	}, []);
 
 	return (
