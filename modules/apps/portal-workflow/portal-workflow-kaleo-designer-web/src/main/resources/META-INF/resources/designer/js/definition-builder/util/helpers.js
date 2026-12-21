@@ -25,4 +25,14 @@ function uuidv4() {
 	});
 }
 
-export {escapeHTML, uuidv4};
+// Same {0}-style placeholder replacement as Liferay.Util.sub.
+
+function sub(template, ...args) {
+	const values = Array.isArray(args[0]) ? args[0] : args;
+
+	return String(template).replace(/\{(\d+)\}/g, (match, index) =>
+		index in values ? values[index] : match
+	);
+}
+
+export {escapeHTML, sub, uuidv4};

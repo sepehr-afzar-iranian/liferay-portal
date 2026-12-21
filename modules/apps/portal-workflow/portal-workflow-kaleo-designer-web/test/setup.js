@@ -6,6 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 
+require('regenerator-runtime/runtime');
+
 const BLACKLIST = /-ace-editor/;
 const VARIANTS = /-(coverage|debug|min)\.js$/;
 const WHITELIST = /\.js$/;

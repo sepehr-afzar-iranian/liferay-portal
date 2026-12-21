@@ -27,11 +27,14 @@ import {singleEventObserver} from '../util/EventObserver';
 import {uuidv4} from '../util/helpers';
 import {DiagramBuilderContextProvider} from './DiagramBuilderContext';
 import {nodeTypes} from './components/nodes/utils';
+import Sidebar from './components/sidebar/Sidebar';
 import {isIdDuplicated} from './components/sidebar/utils';
 import edgeTypes from './components/transitions/Edge';
 import FloatingConnectionLine from './components/transitions/FloatingConnectionLine';
 import getCollidingElements from './util/collisionDetection';
 import layoutElements from './util/layoutElements';
+import populateAssignmentsData from './util/populateAssignmentsData';
+import populateNotificationsData from './util/populateNotificationsData';
 
 let ReactFlowDefault = ReactFlow;
 
@@ -47,6 +50,7 @@ export default function DiagramBuilder({content}) {
 	const {
 		elements,
 		selectedLanguageId,
+		setBlockingError,
 		setDefinitionDescription,
 		setDefinitionName,
 		setElements,
@@ -408,7 +412,14 @@ export default function DiagramBuilder({content}) {
 		setDefinitionName?.(metadata.name);
 		setElements(loadedElements);
 
-		// Task 6: resolve role/user names for assignments and notifications.
+		// Resolve role/user names for assignments and notifications.
+
+		populateAssignmentsData(
+			loadedElements,
+			setElements,
+			setBlockingError || (() => {})
+		);
+		populateNotificationsData(loadedElements, setElements);
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [content]);
@@ -454,7 +465,7 @@ export default function DiagramBuilder({content}) {
 					<Background size={1} />
 				</div>
 
-				{/* Task 6: <Sidebar /> */}
+				<Sidebar />
 			</div>
 		</DiagramBuilderContextProvider>
 	);

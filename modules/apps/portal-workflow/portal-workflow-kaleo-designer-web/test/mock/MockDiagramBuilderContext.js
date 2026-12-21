@@ -11,16 +11,25 @@ export default function MockDiagramBuilderContext({
 	children,
 	mockSelectedNode = null,
 }) {
-	const [collidingElements] = useState(null);
+	const [collidingElements, setCollidingElements] = useState(null);
+	const [elementRectangle, setElementRectangle] = useState(null);
 	const [selectedItem, setSelectedItem] = useState(mockSelectedNode);
 	const [selectedItemNewId, setSelectedItemNewId] = useState(null);
+	const [selectedTransitionNewName, setSelectedTransitionNewName] = useState(
+		null
+	);
 
 	const contextProps = {
 		collidingElements,
+		elementRectangle,
 		selectedItem,
 		selectedItemNewId,
+		selectedTransitionNewName,
+		setCollidingElements,
+		setElementRectangle,
 		setSelectedItem,
 		setSelectedItemNewId,
+		setSelectedTransitionNewName,
 	};
 
 	return (

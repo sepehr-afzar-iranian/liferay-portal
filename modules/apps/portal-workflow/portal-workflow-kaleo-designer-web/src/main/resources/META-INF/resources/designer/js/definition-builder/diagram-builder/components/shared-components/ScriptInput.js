@@ -11,7 +11,7 @@ import {DEFAULT_LANGUAGE} from '../../../source-builder/constants';
 
 // Exactly the script-language values of the 7_3_0 workflow XSD.
 
-const scriptLanguageOptions = [
+export const scriptLanguageOptions = [
 	{label: 'BeanShell', value: 'beanshell'},
 	{label: 'Drools', value: 'drl'},
 	{label: 'Groovy', value: 'groovy'},
