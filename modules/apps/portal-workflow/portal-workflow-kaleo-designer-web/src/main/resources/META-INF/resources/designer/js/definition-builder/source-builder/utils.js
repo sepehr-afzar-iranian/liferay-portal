@@ -479,9 +479,10 @@ export function parseNotifications(node) {
 				? {receptionType: [item.receptionType]}
 				: {};
 
-			if (item.user) {
+			if (item.user || item.recipients?.[0]?.user !== undefined) {
 
-				// <recipients><user /></recipients>
+				// <recipients><user /></recipients>, nested one level deeper
+				// in a timer notification.
 
 				notifications.recipients[index].push({
 					assignmentType: ['user'],

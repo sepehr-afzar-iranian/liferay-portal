@@ -73,6 +73,30 @@ describe('findUnsupportedContent', () => {
 		]);
 	});
 
+	it('reports only the lost recipients of a timer notification', () => {
+		const definition = (recipients) =>
+			`<workflow-definition><name>N</name><version>1</version><task><name>T</name><assignments><user /></assignments><task-timers><task-timer><name>t</name><delay><duration>1</duration><scale>day</scale></delay><timer-actions><timer-notification><name>n</name><template>x</template><template-language>text</template-language><notification-type>email</notification-type>${recipients}</timer-notification></timer-actions></task-timer></task-timers></task></workflow-definition>`;
+
+		[
+			'',
+			'<recipients />',
+			'<recipients><user /></recipients>',
+			'<recipients receptionType="cc"><user /></recipients>',
+		].forEach((recipients) =>
+			expect(findUnsupportedContent(definition(recipients))).toEqual([])
+		);
+
+		[
+			'<recipients><user /><user><email-address>a@liferay.com</email-address></user></recipients>',
+			'<recipients><user /><address>a@liferay.com</address></recipients>',
+			'<recipients><user /></recipients><recipients receptionType="cc"><user /></recipients>',
+		].forEach((recipients) =>
+			expect(findUnsupportedContent(definition(recipients))).not.toEqual(
+				[]
+			)
+		);
+	});
+
 	it('returns a single entry for unparseable content', () => {
 		expect(findUnsupportedContent('<workflow-definition>')).toEqual([
 			'(parse error)',
