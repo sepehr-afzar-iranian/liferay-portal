@@ -343,6 +343,11 @@ function appendXMLAssignments(
 				buffer.push('<user />');
 			}
 		}
+		else if (assignmentType === 'none') {
+
+			// Empty element, e.g. <recipients receptionType="bcc" />
+
+		}
 		else if (assignmentType === 'taskAssignees') {
 			buffer.push('<assignees />');
 		}

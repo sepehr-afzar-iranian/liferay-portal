@@ -15,14 +15,25 @@ export default function XMLDefinition(config) {
 
 	const value = instance.sanitizeDefinitionXML(config.value);
 
-	if (!value || XMLUtil.validateDefinition(value)) {
-		const parser = new DOMParser();
+	// `error` is null for a well formed (possibly empty) definition and the
+	// parse error message otherwise; callers must check it before treating
+	// an empty result as an empty definition.
 
-		instance.definitionDoc = parser.parseFromString(value, 'text/xml');
+	instance.error = value ? XMLUtil.getParseError(value) : null;
+
+	if (value && !instance.error) {
+		instance.definitionDoc = new DOMParser().parseFromString(
+			value,
+			'text/xml'
+		);
 	}
 }
 
 XMLDefinition.prototype = {
+	getError() {
+		return this.error;
+	},
+
 	forEachField(fn) {
 		const instance = this;
 

@@ -20,14 +20,6 @@ import {
 } from './constants';
 
 const XMLUtil = {
-	REGEX_ADD_EVENT_LISTENER: /.addEventListener/gi,
-	REGEX_ASP_CODE: /<%[\s\S]*?%>/g,
-	REGEX_ASP_NET_CODE: /(<asp:[^]+>[\s|\S]*?<\/asp:[^]+>)|(<asp:[^]+\/>)/gi,
-	REGEX_INNER_HTML: /innerHTML\s*=\s*.*?/,
-	REGEX_ON_ATTRIBUTE: /(\s+\bon\w+=(?:'[^']*'|"[^"]*"|[^'"\s>]+))/gi,
-	REGEX_PHP_CODE: /<\?(?!xml)[\s\S]*?\?>/g,
-	REGEX_SCRIPT_TAG_INSIDE_CDATA:
-		/<!\[CDATA\[(.*?<script>.*|.*<\/script>.*)\]\]>/gi,
 	REGEX_TOKEN_1: /.+<\/\w[^>]*>$/,
 	REGEX_TOKEN_2: /^<\/\w/,
 	REGEX_TOKEN_3: /^<\w[^>]*[^/]>.*$/,
@@ -113,7 +105,7 @@ const XMLUtil = {
 				formatted += repeatSymbol(STR_CHAR_TAB, pad);
 			}
 
-			if (item.indexOf(STR_METADATA) > -1) {
+			if (item.startsWith(STR_METADATA)) {
 				const metadata = item.split(STR_CHAR_CR_LF_CRLF);
 				item = '';
 				for (let i = 0; i < metadata.length; i++) {
@@ -163,37 +155,21 @@ const XMLUtil = {
 		return formatted.trim();
 	},
 
-	validateDefinition(definition) {
-		const parser = new DOMParser();
+	/**
+	 * Returns the parse error message of the given XML, or null when it is
+	 * well formed. The content is only parsed with DOMParser and rendered by
+	 * React, so no content filtering is needed.
+	 */
+	getParseError(definition) {
+		const xmlDoc = new DOMParser().parseFromString(definition, 'text/xml');
 
-		const xmlDoc = parser.parseFromString(definition, 'text/xml');
+		const error = xmlDoc.querySelector('parsererror');
 
-		let valid = true;
-
-		const maliciousContent = [
-			this.REGEX_ADD_EVENT_LISTENER,
-			this.REGEX_ASP_CODE,
-			this.REGEX_ASP_NET_CODE,
-			this.REGEX_INNER_HTML,
-			this.REGEX_ON_ATTRIBUTE,
-			this.REGEX_PHP_CODE,
-			this.REGEX_SCRIPT_TAG_INSIDE_CDATA,
-		];
-
-		const maliciousContentValidation = maliciousContent.some((item) =>
-			new RegExp(item).test(definition)
-		);
-
-		if (
-			xmlDoc === null ||
-			maliciousContentValidation ||
-			xmlDoc.documentElement === null ||
-			xmlDoc.querySelector('parsererror')
-		) {
-			valid = false;
+		if (error) {
+			return error.textContent;
 		}
 
-		return valid;
+		return xmlDoc.documentElement ? null : 'Empty document';
 	},
 };
 

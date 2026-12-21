@@ -352,7 +352,7 @@ function fillContent(index, item, content) {
 		item[index] = item[index].concat(content);
 	}
 	else {
-		item[index] = item[index].push(content);
+		item[index].push(content);
 	}
 }
 function parseMeta(metaFields, xmldoc_in, data_out) {

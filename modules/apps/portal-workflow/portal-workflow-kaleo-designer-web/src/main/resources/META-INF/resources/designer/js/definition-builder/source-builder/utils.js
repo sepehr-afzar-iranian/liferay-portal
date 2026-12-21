@@ -475,15 +475,29 @@ export function parseNotifications(node) {
 		}
 
 		if (!notifications.recipients[index].length) {
-			if (item.receptionType) {
+			const receptionType = item.receptionType
+				? {receptionType: [item.receptionType]}
+				: {};
+
+			if (item.user) {
+
+				// <recipients><user /></recipients>
+
 				notifications.recipients[index].push({
 					assignmentType: ['user'],
-					receptionType: [item.receptionType],
+					...receptionType,
 				});
 			}
-			else if (item.recipients !== undefined || item.user) {
+			else if (
+				item.recipients !== undefined ||
+				item.receptionType !== undefined
+			) {
+
+				// An empty <recipients /> (maybe with receptionType).
+
 				notifications.recipients[index].push({
-					assignmentType: ['user'],
+					assignmentType: ['none'],
+					...receptionType,
 				});
 			}
 			else {

@@ -74,8 +74,10 @@ DeserializeUtil.prototype = {
 					type = 'end';
 				}
 
-				position.x = metadata?.xy[0] || Math.floor(Math.random() * 800);
-				position.y = metadata?.xy[1] || Math.floor(Math.random() * 500);
+				const [x, y] = metadata?.xy || [];
+
+				position.x = x ?? Math.floor(Math.random() * 800);
+				position.y = y ?? Math.floor(Math.random() * 500);
 
 				const data = {
 					description: node.description,
@@ -179,6 +181,15 @@ DeserializeUtil.prototype = {
 		});
 
 		return elements;
+	},
+
+	/**
+	 * Returns the XML parse error message, or null if the definition parsed.
+	 * An invalid definition yields no elements and no metadata, so callers
+	 * must check this to tell "invalid" from "empty".
+	 */
+	getError() {
+		return this.definition.getError();
 	},
 
 	getMetadata() {

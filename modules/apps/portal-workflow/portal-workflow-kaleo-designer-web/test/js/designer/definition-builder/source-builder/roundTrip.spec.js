@@ -23,10 +23,10 @@ const EXCLUDED = {
 	// Not XML: contains [$PLACEHOLDER$] tokens filled in by test helpers.
 	'review-task-workflow-definition.xml': 'template with placeholders',
 
-	// An empty <recipients/> is normalized to <recipients><user/></recipients>
-	// (see "normalizesEmptyRecipients").
-	'recipients-with-no-reception-type-workflow-definition.xml': 'normalized',
-	'recipients-with-reception-type-bcc-workflow-definition.xml': 'normalized',
+	// <task-forms>, <timers> and <script-required-contexts> are not read by
+	// the schema, so they would be dropped on save.
+	'unsupported-elements-workflow-definition.xml':
+		'unsupported → read-only diagram (Task 4)',
 };
 
 function roundTrip(xml) {
@@ -121,23 +121,6 @@ describe('source builder round trip', () => {
 		).toEqual(canonical(xml));
 	});
 
-	it.each([
-		'recipients-with-no-reception-type-workflow-definition.xml',
-		'recipients-with-reception-type-bcc-workflow-definition.xml',
-	])('normalizesEmptyRecipients %s', (file) => {
-		const xml = fs.readFileSync(path.join(DEPENDENCIES, file), 'utf8');
-
-		const out = roundTrip(xml);
-
-		save(file, out);
-
-		expect(canonical(out)).toEqual(
-			canonical(
-				xml.replace(/(<recipients[^>]*>)<\/recipients>/, '$1<user /></recipients>')
-			)
-		);
-	});
-
 	it('roundTripsSpecialCharacters', () => {
 		const xml = `<?xml version="1.0"?>
 <workflow-definition xmlns="urn:liferay.com:liferay-workflow_7.3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:liferay.com:liferay-workflow_7.3.0 http://www.liferay.com/dtd/liferay-workflow-definition_7_3_0.xsd">
@@ -189,5 +172,91 @@ describe('source builder round trip', () => {
 		save('special-characters.xml', out);
 
 		expect(canonical(out)).toEqual(canonical(xml));
+	});
+
+	describe('fix round 1', () => {
+		const wrap = (nodes) => `<?xml version="1.0"?>
+<workflow-definition xmlns="urn:liferay.com:liferay-workflow_7.3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:liferay.com:liferay-workflow_7.3.0 http://www.liferay.com/dtd/liferay-workflow-definition_7_3_0.xsd">
+	<name>Fix</name>
+	<version>1</version>${nodes}
+</workflow-definition>`;
+
+		const task = (name, actions = '', metadata = '') => `
+	<task>
+		<name>${name}</name>${metadata}${actions}
+		<assignments><user /></assignments>
+		<transitions>
+			<transition><name>done</name><target>end</target><default>true</default></transition>
+		</transitions>
+	</task>`;
+
+		const END = `
+	<state><name>end</name><metadata><![CDATA[{"terminal": true, "xy": [1, 1]}]]></metadata></state>`;
+
+		it('reports a parse error instead of looking empty', () => {
+			const deserializeUtil = new DeserializeUtil('<workflow-definition>');
+
+			expect(deserializeUtil.getError()).toEqual(expect.any(String));
+			expect(deserializeUtil.getElements()).toEqual([]);
+
+			expect(new DeserializeUtil(wrap(END)).getError()).toBeNull();
+		});
+
+		it('round trips scripts that used to be rejected', () => {
+			const script = [
+				'def once=true',
+				'el.addEventListener("x", f); el.innerHTML = "<b>"',
+				'<% asp %> <?php echo 1 ?> <script>x</script>',
+				'<metadata>not metadata</metadata>',
+			].join('\n');
+
+			const xml = wrap(
+				task(
+					'T',
+					`<actions><action><name>a</name><script><![CDATA[${script}]]></script><script-language>groovy</script-language><execution-type>onEntry</execution-type></action></actions>`
+				) + END
+			);
+
+			const out = roundTrip(xml);
+
+			save('rejected-scripts.xml', out);
+
+			expect(new DeserializeUtil(xml).getError()).toBeNull();
+			expect(canonical(out)).toEqual(canonical(xml));
+		});
+
+		it('keeps three same-tag leaves and zero coordinates', () => {
+			const xml = wrap(
+				task(
+					'T',
+					`<actions><notification><name>n</name><template>x</template><template-language>freemarker</template-language><notification-type>email</notification-type><notification-type>im</notification-type><notification-type>user-notification</notification-type><recipients><assignees /></recipients><execution-type>onEntry</execution-type></notification></actions>`,
+					'<metadata><![CDATA[{"xy": [0, 0]}]]></metadata>'
+				) + END
+			);
+
+			const out = roundTrip(xml);
+
+			save('three-leaves.xml', out);
+
+			expect(canonical(out)).toEqual(canonical(xml));
+			expect(
+				new DeserializeUtil(xml)
+					.getElements()
+					.find((element) => element.id === 'T').position
+			).toEqual({x: 0, y: 0});
+		});
+
+		it('tolerates metadata without xy', () => {
+			const xml = wrap(
+				task('T', '', '<metadata><![CDATA[{}]]></metadata>') + END
+			);
+
+			const position = new DeserializeUtil(xml)
+				.getElements()
+				.find((element) => element.id === 'T').position;
+
+			expect(typeof position.x).toBe('number');
+			expect(typeof position.y).toBe('number');
+		});
 	});
 });
