@@ -431,6 +431,7 @@ export default function DiagramBuilder({content, readOnly = false}) {
 		const updateElements = (update) => {
 			if (current) {
 				setElements(update);
+				setSelectedItem((item) => item && update([item])[0]);
 			}
 		};
 
