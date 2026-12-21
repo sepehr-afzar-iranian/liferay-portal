@@ -98,7 +98,6 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 <liferay-portlet:actionURL name="/portal_workflow/deploy_workflow_definition" var="deployWorkflowDefinitionURL">
 	<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
 	<portlet:param name="redirect" value="<%= redirect %>" />
-	<portlet:param name="successMessage" value='<%= active ? LanguageUtil.get(request, "workflow-updated-successfully") : LanguageUtil.get(request, "workflow-published-successfully") %>' />
 </liferay-portlet:actionURL>
 
 <liferay-portlet:actionURL name="/portal_workflow/duplicate_workflow_definition" var="duplicateWorkflowDefinition">
