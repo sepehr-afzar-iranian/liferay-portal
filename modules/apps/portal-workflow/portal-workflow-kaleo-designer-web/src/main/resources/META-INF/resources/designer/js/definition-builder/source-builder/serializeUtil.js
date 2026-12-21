@@ -193,11 +193,7 @@ function appendXMLAssignments(
 
 			buffer.push(xmlRole.open);
 
-			const roleType = dataAssignments.roleType;
-
-			if (roleType) {
-				buffer.push(createTagWithEscapedContent('roleType', roleType));
-			}
+			// The 7.3 schema rejects a role type next to a role ID.
 
 			if (dataAssignments.roleId) {
 				buffer.push(

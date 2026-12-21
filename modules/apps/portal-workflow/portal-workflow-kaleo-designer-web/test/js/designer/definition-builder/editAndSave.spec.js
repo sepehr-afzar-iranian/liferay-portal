@@ -675,6 +675,77 @@ describe('Editing in the diagram and saving should', () => {
 		});
 	});
 
+	// The 7.3 schema allows a role ID or a role type and name, not both.
+
+	describe('for a role picked in the designer', () => {
+		const pick = async (inputId, name) => {
+			fireEvent.focus($(`#${inputId}`));
+
+			await flush();
+
+			const item = Array.from(
+				document.querySelectorAll('.dropdown-item')
+			).find(({textContent}) => textContent === name);
+
+			fireEvent.mouseDown(item);
+
+			await click(item);
+		};
+
+		const getRole = async (parent) =>
+			Array.from(
+				(await save()).querySelector(`${parent} role`).children
+			).map(({tagName, textContent}) => [tagName, textContent.trim()]);
+
+		const openAssignment = async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+		};
+
+		it('post only the ID of an assignee', async () => {
+			await openAssignment();
+			await type($('#assignment-type'), 'roleId');
+			await pick('role-name', 'Role B');
+
+			expect(await getRole('assignments')).toEqual([['role-id', '20']]);
+		});
+
+		it('post the type and the name of an assignee by role type', async () => {
+			await openAssignment();
+			await type($('#assignment-type'), 'roleType');
+			await pick('role-type', 'Regular');
+			await pick('role-name', 'Role B');
+
+			expect((await getRole('assignments')).slice(0, 2)).toEqual([
+				['role-type', 'regular'],
+				['name', 'Role B'],
+			]);
+		});
+
+		it('post only the ID of a recipient', async () => {
+			await renderDesigner({content: notify({name: 'one'})});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'role');
+			await pick('role-name', 'Role B');
+
+			expect(await getRole('recipients')).toEqual([['role-id', '20']]);
+		});
+
+		it('post only the ID of a new assignee of a timer', async () => {
+			await renderDesigner({
+				content: timer(`<reassignments>${roleId(10)}</reassignments>`),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await pick('role-name', 'Role B');
+
+			expect(await getRole('reassignments')).toEqual([['role-id', '20']]);
+		});
+	});
+
 	describe('while or after a lookup (I1, I2)', () => {
 		const assign = (reference) =>
 			getDefinition(`<assignments>${reference}</assignments>`);
