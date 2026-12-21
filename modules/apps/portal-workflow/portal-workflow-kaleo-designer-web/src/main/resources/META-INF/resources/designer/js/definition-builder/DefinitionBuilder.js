@@ -48,6 +48,14 @@ import submitDefinition from './util/submitDefinition';
 
 const PARSE_ERROR = '(parse error)';
 
+// Content that parses but makes DeserializeUtil throw; the diagram must never
+// load it (a throw in its effect would unmount the whole page).
+
+const ROUND_TRIP_FAILED = '(round trip failed)';
+
+const diagramCannotLoad = (paths) =>
+	paths.includes(PARSE_ERROR) || paths.includes(ROUND_TRIP_FAILED);
+
 export default function DefinitionBuilder({
 	active = false,
 	canPublish = true,
@@ -77,7 +85,8 @@ export default function DefinitionBuilder({
 	] = useState(translations);
 	const [definitionVersion, setDefinitionVersion] = useState('');
 	const [diagram, setDiagram] = useState({
-		content: content || undefined,
+		content:
+			content && !diagramCannotLoad(unsupported) ? content : undefined,
 		key: 0,
 	});
 	const [elements, setElements] = useState(content ? [] : defaultNodes);
@@ -86,13 +95,13 @@ export default function DefinitionBuilder({
 	const [sourceError, setSourceError] = useState(false);
 	const [sourceText, setSourceText] = useState(content);
 	const [sourceView, setSourceView] = useState(() =>
-		unsupported.includes(PARSE_ERROR)
+		diagramCannotLoad(unsupported)
 	);
 
 	// The XML the diagram currently shows; unchanged source text leaves the
 	// diagram (and its unsaved edits) alone.
 
-	const diagramTextRef = useRef(content);
+	const diagramTextRef = useRef(diagram.content);
 
 	const unsupportedMode = unsupported.length > 0;
 
@@ -128,17 +137,31 @@ export default function DefinitionBuilder({
 			return;
 		}
 
-		if (sourceText !== diagramTextRef.current) {
-			diagramTextRef.current = sourceText;
-
-			// Read-only mode hides the sidebar, which would otherwise reset it.
-
-			setBlockingError({errorType: ''});
-			setDiagram(({key}) => ({content: sourceText, key: key + 1}));
-			setUnsupported(findUnsupportedContent(sourceText));
-		}
+		const changed = sourceText !== diagramTextRef.current;
+		const paths =
+			changed || unsupportedMode
+				? findUnsupportedContent(sourceText)
+				: [];
 
 		setSourceError(false);
+		setUnsupported(paths);
+
+		// Read-only mode hides the sidebar, which would otherwise reset it.
+
+		if (paths.length) {
+			setBlockingError({errorType: ''});
+		}
+
+		if (paths.includes(ROUND_TRIP_FAILED)) {
+			return;
+		}
+
+		if (changed) {
+			diagramTextRef.current = sourceText;
+
+			setDiagram(({key}) => ({content: sourceText, key: key + 1}));
+		}
+
 		setSourceView(false);
 	};
 

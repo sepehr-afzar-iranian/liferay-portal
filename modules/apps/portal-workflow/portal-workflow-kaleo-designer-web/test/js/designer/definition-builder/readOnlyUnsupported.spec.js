@@ -35,6 +35,13 @@ const drag = (element) => {
 	fireEvent.mouseUp(document, {clientX: 210, clientY: 210});
 };
 
+// Parses, but DeserializeUtil.getElements() throws on the metadata.
+
+const ROUND_TRIP_FAILS = SINGLE_APPROVER.replace(
+	/<metadata>[\s\S]*?<\/metadata>/,
+	'<metadata>x</metadata>'
+);
+
 const props = {
 	displayNames: ['English (United States)'],
 	languageIds: ['en_US'],
@@ -120,5 +127,26 @@ describe('readOnlyUnsupported', () => {
 		expect(submitted).toHaveLength(1);
 		expect(submitted[0].getAttribute('action')).toBe(props.publishURL);
 		expect(submitted[0].elements['_ns_content'].value).toBe(broken);
+	});
+
+	it('keeps content that fails the round trip out of the diagram and saves it verbatim', () => {
+		expect(ROUND_TRIP_FAILS).toContain('<metadata>x</metadata>');
+
+		const submitted = spySubmit();
+
+		render(<DefinitionBuilder {...props} content={ROUND_TRIP_FAILS} />);
+
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'(round trip failed)'
+		);
+		expect(screen.getByLabelText('diagram-view')).toBeInTheDocument();
+		expect(document.querySelector('.CodeMirror')).toBeTruthy();
+
+		userEvent.click(screen.getByText('save'));
+
+		expect(submitted).toHaveLength(1);
+		expect(submitted[0].elements['_ns_content'].value).toBe(
+			ROUND_TRIP_FAILS
+		);
 	});
 });

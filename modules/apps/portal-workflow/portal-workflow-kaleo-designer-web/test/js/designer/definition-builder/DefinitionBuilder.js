@@ -408,4 +408,40 @@ describe('The DefinitionBuilder component should', () => {
 		expect(screen.getByLabelText('diagram-view')).toBeInTheDocument();
 		expect(getNodeIds()).toEqual(ids);
 	});
+
+	it('Keep the diagram when switching to source text that fails the round trip', async () => {
+		render(<DefinitionBuilder {...props} content={SINGLE_APPROVER} />);
+
+		await wait(() => expect(getNode('task')).toBeTruthy());
+
+		const ids = getNodeIds();
+
+		click(screen.getByLabelText('source-view'));
+
+		const text = getSourceEditor()
+			.getValue()
+			.replace(
+				/<metadata>[\s\S]*?<\/metadata>/,
+				'<metadata>x</metadata>'
+			);
+
+		act(() => {
+			const editor = getSourceEditor();
+
+			editor.replaceRange(
+				text,
+				{ch: 0, line: 0},
+				{ch: 0, line: editor.lineCount()}
+			);
+		});
+
+		click(screen.getByLabelText('diagram-view'));
+
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'(round trip failed)'
+		);
+		expect(getSourceEditor().getValue()).toBe(text);
+		expect(screen.getByLabelText('diagram-view')).toBeInTheDocument();
+		expect(getNodeIds()).toEqual(ids);
+	});
 });
