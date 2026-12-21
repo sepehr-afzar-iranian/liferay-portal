@@ -5,8 +5,9 @@
 
 import ClayAlert from '@clayui/alert';
 import classNames from 'classnames';
+import {fetch} from 'frontend-js-web';
 import PropTypes from 'prop-types';
-import React, {useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {ReactFlowProvider, isEdge, isNode} from 'react-flow-renderer';
 
 import {DefinitionBuilderContextProvider} from './DefinitionBuilderContext';
@@ -55,6 +56,8 @@ const PARSE_ERROR = '(parse error)';
 // load it (a throw in its effect would unmount the whole page).
 
 const ROUND_TRIP_FAILED = '(round trip failed)';
+
+const EXTEND_SESSION_INTERVAL = 5 * 60 * 1000;
 
 const diagramCannotLoad = (paths) =>
 	paths.includes(PARSE_ERROR) || paths.includes(ROUND_TRIP_FAILED);
@@ -106,6 +109,25 @@ export default function DefinitionBuilder({
 	// diagram (and its unsaved edits) alone.
 
 	const diagramTextRef = useRef(diagram.content);
+
+	useEffect(() => {
+		if (readOnly) {
+			return;
+		}
+
+		// "Remember me" users get no Liferay.Session, so the session would renew
+		// silently while drawing and the post would fail on a stale p_auth.
+
+		const interval = setInterval(() => {
+			if (!Liferay.Session) {
+				fetch(
+					`${Liferay.ThemeDisplay.getPathMain()}/portal/extend_session`
+				).catch(() => {});
+			}
+		}, EXTEND_SESSION_INTERVAL);
+
+		return () => clearInterval(interval);
+	}, [readOnly]);
 
 	const unsupportedMode = unsupported.length > 0;
 
