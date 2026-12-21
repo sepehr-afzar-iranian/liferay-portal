@@ -9,7 +9,7 @@ import path from 'path';
 import DeserializeUtil from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/deserializeUtil';
 import {serializeDefinition} from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil';
 import {xmlNamespace} from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/constants';
-import canonical from '../../../../utils/canonicalXML';
+import canonical from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/canonicalXML';
 
 const DEPENDENCIES = path.join(__dirname, '../../../../dependencies');
 const OUTPUT = path.join(__dirname, '../../../../output');
