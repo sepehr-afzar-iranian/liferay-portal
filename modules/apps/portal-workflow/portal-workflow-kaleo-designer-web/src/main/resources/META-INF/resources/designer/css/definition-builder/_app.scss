@@ -1,7 +1,20 @@
 @import 'atlas-variables';
 
 .definition-builder-app {
+	display: flex;
+	flex-direction: column;
 	height: calc(100vh - 120px);
+
+	// The diagram takes what the toolbar and the alert leave.
+
+	> * {
+		flex-shrink: 0;
+	}
+
+	> .h-100 {
+		flex-shrink: 1;
+		min-height: 0;
+	}
 
 	.diagram-builder {
 		display: flex;
@@ -13,6 +26,10 @@
 			height: 100%;
 			position: relative;
 			width: 100%;
+		}
+
+		.sidebar {
+			flex-shrink: 0;
 		}
 
 		.lexicon-icon {
