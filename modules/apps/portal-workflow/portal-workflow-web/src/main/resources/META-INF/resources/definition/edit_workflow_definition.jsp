@@ -16,6 +16,8 @@
 
 <%@ include file="/definition/init.jsp" %>
 
+<%@ page import="com.liferay.portal.kernel.util.HashMapBuilder" %>
+
 <%
 String randomNamespace = StringUtil.randomId() + StringPool.UNDERLINE;
 
@@ -228,6 +230,15 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 						<liferay-ui:error exception="<%= WorkflowDefinitionTitleException.class %>" message="please-add-a-workflow-title-before-publishing" />
 
 						<liferay-ui:error exception="<%= WorkflowException.class %>" message="an-error-occurred-in-the-workflow-engine" />
+
+						<react:component
+							module="js/DefinitionBuilderLoader.es"
+							props='<%=
+								HashMapBuilder.<String, Object>put(
+									"title", (workflowDefinition == null) ? "" : workflowDefinition.getTitle(LanguageUtil.getLanguageId(request))
+								).build()
+							%>'
+						/>
 
 						<aui:fieldset cssClass="workflow-definition-content">
 							<clay:col
