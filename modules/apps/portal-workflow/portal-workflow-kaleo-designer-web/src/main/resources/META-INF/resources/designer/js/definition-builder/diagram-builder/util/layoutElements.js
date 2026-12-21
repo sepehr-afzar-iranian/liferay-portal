@@ -10,6 +10,22 @@ const NODE_HEIGHT = 74;
 const NODE_WIDTH = 254;
 
 /**
+ * True when two nodes' boxes overlap at the rendered node size. Stored xy from
+ * 7.3 (made for small nodes) usually does.
+ */
+export function nodesOverlap(elements) {
+	const nodes = elements.filter(isNode);
+
+	return nodes.some((a, index) =>
+		nodes.slice(index + 1).some(
+			(b) =>
+				Math.abs(a.position.x - b.position.x) < NODE_WIDTH &&
+				Math.abs(a.position.y - b.position.y) < NODE_HEIGHT
+		)
+	);
+}
+
+/**
  * Positions the nodes top-to-bottom with dagre and returns new elements.
  * Used for definitions that carry no xy metadata.
  */

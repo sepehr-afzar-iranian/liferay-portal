@@ -63,6 +63,15 @@ export default function UpperToolbar({
 
 	const blocked = !sourceView && !!blockingError?.errorType;
 	const languageId = selectedLanguageId || defaultLanguageId;
+
+	// A title only in another language shows as the placeholder, not a copy.
+
+	const fallbackTitle =
+		definitionTitleTranslations?.[
+			Liferay.ThemeDisplay.getDefaultLanguageId?.()
+		] ||
+		Object.values(definitionTitleTranslations || {}).find(Boolean) ||
+		Liferay.Language.get('untitled-workflow');
 	const publishLabel = active
 		? Liferay.Language.get('update')
 		: Liferay.Language.get('publish');
@@ -100,9 +109,7 @@ export default function UpperToolbar({
 										})
 									);
 								}}
-								placeholder={Liferay.Language.get(
-									'untitled-workflow'
-								)}
+								placeholder={fallbackTitle}
 								type="text"
 								value={
 									definitionTitleTranslations?.[languageId] ||

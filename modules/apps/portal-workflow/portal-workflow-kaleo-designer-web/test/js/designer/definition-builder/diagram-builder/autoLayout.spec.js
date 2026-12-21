@@ -21,7 +21,17 @@ const read = (file) =>
 		'utf8'
 	);
 
-const WITH_METADATA = read('single-approver-definition.xml');
+const STOCK = read('single-approver-definition.xml');
+
+// The stock xy was made for small 7.3 nodes; spread it out so it does not
+// overlap at the rendered node size.
+
+let spread = 0;
+
+const WITH_METADATA = STOCK.replace(
+	/"xy":\s*\[\s*\d+,\s*\d+\s*\]/g,
+	() => `"xy": [${300 * spread++}, ${200 * spread}]`
+);
 
 // The stock fixture has <metadata> (xy) on every node; strip it.
 
@@ -90,7 +100,7 @@ describe('DiagramBuilder layout', () => {
 
 		const created = latestElements.find(({id}) => id === 'created');
 
-		expect(created.position).toEqual({x: 36, y: 51});
+		expect(created.position).toEqual({x: 0, y: 200});
 	});
 
 	it('laysOutOnlyNodesWithoutXY', async () => {
@@ -126,5 +136,32 @@ describe('DiagramBuilder layout', () => {
 		expect(
 			new Set(nodes.map(({position}) => `${position.x},${position.y}`)).size
 		).toBe(nodes.length);
+	});
+
+	it('laysOutAllNodesWhenStockXYOverlaps', async () => {
+		renderBuilder(STOCK);
+
+		await wait(() => expect(nodesOf(latestElements).length).toBe(4));
+
+		const nodes = nodesOf(latestElements);
+
+		nodes.forEach((a, index) =>
+			nodes.slice(index + 1).forEach((b) => {
+				expect(
+					Math.abs(a.position.x - b.position.x) >= 254 ||
+						Math.abs(a.position.y - b.position.y) >= 74
+				).toBe(true);
+			})
+		);
+
+		const expected = nodesOf(
+			layoutElements(new DeserializeUtil(STOCK).getElements())
+		);
+
+		nodes.forEach((node) => {
+			expect(node.position).toEqual(
+				expected.find(({id}) => id === node.id).position
+			);
+		});
 	});
 });

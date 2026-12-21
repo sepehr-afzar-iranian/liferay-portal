@@ -32,7 +32,7 @@ import {isIdDuplicated} from './components/sidebar/utils';
 import edgeTypes from './components/transitions/Edge';
 import FloatingConnectionLine from './components/transitions/FloatingConnectionLine';
 import getCollidingElements from './util/collisionDetection';
-import layoutElements from './util/layoutElements';
+import layoutElements, {nodesOverlap} from './util/layoutElements';
 import populateAssignmentsData from './util/populateAssignmentsData';
 import populateNotificationsData from './util/populateNotificationsData';
 
@@ -396,15 +396,25 @@ export default function DiagramBuilder({content, readOnly = false}) {
 
 		let loadedElements = deserializeUtil.getElements();
 
-		// Only definitions without xy metadata get an automatic layout.
+		// Lay out everything when nodes overlap at the rendered size (7.3 xy
+		// was made for smaller nodes) or none has xy; otherwise only the
+		// nodes without xy take the dagre spot.
 
-		if (loadedElements.some(({autoPositioned}) => autoPositioned)) {
+		const needsLayout = loadedElements.some(
+			({autoPositioned}) => autoPositioned
+		);
+
+		// Placeholder positions of nodes without xy say nothing about overlap.
+
+		const overlap = nodesOverlap(
+			loadedElements.filter(({autoPositioned}) => !autoPositioned)
+		);
+
+		if (needsLayout || overlap) {
 			const laidOut = layoutElements(loadedElements);
 
-			// Nodes with xy keep it; only the others take the dagre spot.
-
 			loadedElements = loadedElements.map((element, index) =>
-				element.autoPositioned ? laidOut[index] : element
+				element.autoPositioned || overlap ? laidOut[index] : element
 			);
 		}
 
