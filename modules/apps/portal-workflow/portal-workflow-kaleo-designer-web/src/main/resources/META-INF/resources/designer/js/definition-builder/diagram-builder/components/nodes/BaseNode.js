@@ -8,8 +8,6 @@ import PropTypes from 'prop-types';
 import React, {useContext, useEffect, useRef} from 'react';
 import {Handle} from 'react-flow-renderer';
 
-import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
-import {defaultLanguageId} from '../../../constants';
 import {singleEventObserver} from '../../../util/EventObserver';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
 import {sourceHandles, targetHandles} from './nodeHandles';
@@ -45,7 +43,6 @@ export default function BaseNode({
 }) {
 	const sourcehandlesRef = useRef();
 	const targethandlesRef = useRef();
-	const {selectedLanguageId} = useContext(DefinitionBuilderContext);
 
 	const {
 		collidingElements,
@@ -100,18 +97,8 @@ export default function BaseNode({
 		? 'text-secondary'
 		: 'text-muted';
 
-	if (!description) {
-		description = nodeDescription[type];
-	}
-
 	if (selectedItem?.id === id) {
 		nodeTypeClassName = `${nodeTypeClassName} selected`;
-	}
-
-	let nodeLabel = label[defaultLanguageId];
-
-	if (selectedLanguageId && label[selectedLanguageId]) {
-		nodeLabel = label[selectedLanguageId];
 	}
 
 	const displaySourceHandles = (display) => () => {
@@ -136,7 +123,6 @@ export default function BaseNode({
 				actions,
 				assignments,
 				description,
-				label,
 				newNode: false,
 				notifications,
 				script,
@@ -205,7 +191,6 @@ export default function BaseNode({
 								actions,
 								assignments,
 								description,
-								label,
 								notifications,
 								script,
 								scriptLanguage,
@@ -231,13 +216,14 @@ export default function BaseNode({
 
 				<div className="node-info">
 					<span className="node-label truncate-container">
-						{nodeLabel}
+						{id || label}
 					</span>
 
 					<span
 						className={`node-description truncate-container ${descriptionColor}`}
 					>
-						{descriptionSidebar ?? description}
+						{descriptionSidebar ??
+							(description || nodeDescription[type])}
 					</span>
 				</div>
 			</div>
@@ -251,7 +237,7 @@ BaseNode.propTypes = {
 	descriptionSidebar: PropTypes.string,
 	icon: PropTypes.string.isRequired,
 	id: PropTypes.string,
-	label: PropTypes.object,
+	label: PropTypes.string.isRequired,
 	nodeTypeClassName: PropTypes.string,
 	type: PropTypes.string.isRequired,
 };

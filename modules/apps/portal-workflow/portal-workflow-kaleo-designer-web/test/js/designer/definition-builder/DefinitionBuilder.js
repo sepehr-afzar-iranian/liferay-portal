@@ -71,9 +71,6 @@ const dropNode = (type, clientX) => {
 const getNode = (type) =>
 	document.querySelector(`.react-flow__node-${type} .node`);
 
-const getLabelInput = () =>
-	document.getElementById('workflowDefinitionBaseNodeLabel');
-
 const getNameInput = () =>
 	document.getElementById('workflowDefinitionBaseNodeName');
 
@@ -180,29 +177,22 @@ describe('The DefinitionBuilder component should', () => {
 		expect(getStartNode().style.transform).not.toBe(position);
 	});
 
-	it('Block saving when a node label or name is blank', async () => {
+	it('Block saving when a node name is blank', async () => {
 		const submitted = spySubmit();
 
 		render(<DefinitionBuilder {...props} />);
 
 		dropNode('task', 600);
 
-		const labelInput = getLabelInput();
-
-		clear(labelInput);
-		await userEvent.type(labelInput, ' ');
-
-		expect(screen.getAllByText('this-field-is-required')).toHaveLength(1);
-
 		const nameInput = getNameInput();
 
 		clear(nameInput);
 
-		expect(screen.getAllByText('this-field-is-required')).toHaveLength(2);
+		expect(screen.getAllByText('this-field-is-required')).toHaveLength(1);
 
 		await userEvent.type(nameInput, ' ');
 
-		expect(screen.getAllByText('this-field-is-required')).toHaveLength(2);
+		expect(screen.getAllByText('this-field-is-required')).toHaveLength(1);
 
 		expect(screen.getByText('save').closest('button')).toBeDisabled();
 
@@ -286,27 +276,22 @@ describe('The DefinitionBuilder component should', () => {
 		dropNode('task', 600);
 
 		expect(screen.getByText('asset-creator')).toBeInTheDocument();
-		expect(getDescriptionInput()).toHaveValue(
-			'ask-a-user-to-work-on-the-item'
-		);
-		expect(getLabelInput()).toHaveValue('task');
-		expect(getNameInput().value).not.toBe('');
+		expect(getDescriptionInput()).toHaveValue('');
+		expect(getNameInput()).toHaveValue('task-1');
 
 		click(screen.getByLabelText('back'));
 
 		dropNode('fork', 900);
 
-		expect(getDescriptionInput()).toHaveValue(
-			'split-the-workflow-into-multiple-paths'
-		);
+		expect(getNameInput()).toHaveValue('fork-1');
 
 		click(getNode('end'));
 
-		expect(getDescriptionInput()).toHaveValue('conclude-the-workflow');
+		expect(getNameInput()).toHaveValue('end');
 
 		click(getNode('start'));
 
-		expect(getDescriptionInput()).toHaveValue('begin-a-workflow');
+		expect(getNameInput()).toHaveValue('start');
 	});
 
 	it('Highlight and show the information of the selected node', async () => {

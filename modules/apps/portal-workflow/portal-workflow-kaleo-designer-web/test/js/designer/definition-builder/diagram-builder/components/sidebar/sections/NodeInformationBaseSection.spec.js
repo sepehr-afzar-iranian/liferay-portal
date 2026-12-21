@@ -14,7 +14,6 @@ const mockErrors = {};
 const mockSelectedItem = {
 	data: {
 		description: '',
-		label: {},
 	},
 	id: 'existing-node-id',
 };
@@ -25,14 +24,13 @@ const mockSetSelectedItemNewId = jest.fn();
 describe('NodeInformationBaseSection component', () => {
 	afterEach(cleanup);
 
-	it('renders correctly with label, name and description inputs with the correct ID', () => {
+	it('renders correctly with name and description inputs with the correct ID', () => {
 		render(
 			<NodeInformationBaseSection
 				elements={mockElements}
 				errors={mockErrors}
 				selectedItem={mockSelectedItem}
 				selectedItemNewId=""
-				selectedLanguageId=""
 				setErrors={mockSetErrors}
 				setSelectedItem={mockSetSelectedItem}
 				setSelectedItemNewId={mockSetSelectedItemNewId}
@@ -43,34 +41,27 @@ describe('NodeInformationBaseSection component', () => {
 			document.getElementById('workflowDefinitionBaseNodeName')
 		).toBeInTheDocument();
 		expect(
-			document.getElementById('workflowDefinitionBaseNodeLabel')
-		).toBeInTheDocument();
-		expect(
 			document.getElementById('workflowDefinitionBaseNodeDescription')
 		).toBeInTheDocument();
 	});
 
-	it('renders focusable help icons for the label and node name fields', () => {
+	it('renders a focusable help icon for the node name field', () => {
 		const {container} = render(
 			<NodeInformationBaseSection
 				elements={mockElements}
 				errors={mockErrors}
 				selectedItem={mockSelectedItem}
 				selectedItemNewId=""
-				selectedLanguageId=""
 				setErrors={mockSetErrors}
 				setSelectedItem={mockSetSelectedItem}
 				setSelectedItemNewId={mockSetSelectedItemNewId}
 			/>
 		);
 
-		const getIcon = (name) =>
-			container.querySelector(`[role="img"][aria-label="${name}"]`);
-
-		expect(getIcon('label-name')).toHaveAttribute('tabindex', '0');
-		expect(getIcon('name-is-the-node-identifier')).toHaveAttribute(
-			'tabindex',
-			'0'
-		);
+		expect(
+			container.querySelector(
+				'[role="img"][aria-label="name-is-the-node-identifier"]'
+			)
+		).toHaveAttribute('tabindex', '0');
 	});
 });

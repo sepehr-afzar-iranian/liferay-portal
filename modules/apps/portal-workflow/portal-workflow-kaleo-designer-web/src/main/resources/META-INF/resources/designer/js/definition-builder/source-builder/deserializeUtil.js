@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {defaultLanguageId} from '../constants';
 import {uuidv4} from '../util/helpers';
 import {DEFAULT_LANGUAGE} from './constants';
 import {
@@ -83,7 +82,6 @@ DeserializeUtil.prototype = {
 
 				const data = {
 					description: node.description,
-					label: {[defaultLanguageId]: node.name},
 					script: node.script,
 				};
 
@@ -169,7 +167,6 @@ DeserializeUtil.prototype = {
 							arrowHeadType: 'arrowclosed',
 							data: {
 								defaultEdge,
-								label: {[defaultLanguageId]: transitionName},
 								name: transitionName,
 							},
 							id: uuidv4(),

@@ -6,21 +6,14 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../constants';
 import BaseNode from './BaseNode';
 
 export default function ForkNode({
-	data: {actions, description, label, newNode, notifications} = {},
+	data: {actions, description, newNode, notifications} = {},
 	descriptionSidebar,
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('fork-node'),
-		};
-	}
-
 	return (
 		<BaseNode
 			actions={actions}
@@ -28,7 +21,7 @@ export default function ForkNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="arrow-split"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('fork-node')}
 			newNode={newNode}
 			nodeTypeClassName="fork-node"
 			notifications={notifications}

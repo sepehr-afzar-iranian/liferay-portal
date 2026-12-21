@@ -6,21 +6,14 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../constants';
 import BaseNode from './BaseNode';
 
 export default function JoinNode({
-	data: {actions, description, label, newNode, notifications} = {},
+	data: {actions, description, newNode, notifications} = {},
 	descriptionSidebar,
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('join[workflow-node]'),
-		};
-	}
-
 	return (
 		<BaseNode
 			actions={actions}
@@ -28,7 +21,7 @@ export default function JoinNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="radio-button"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('join[workflow-node]')}
 			newNode={newNode}
 			nodeTypeClassName="join-node"
 			notifications={notifications}

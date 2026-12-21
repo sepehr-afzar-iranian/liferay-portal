@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {defaultLanguageId} from '../../../constants';
-import {uuidv4} from '../../../util/helpers';
 import ConditionNode from './ConditionNode';
 import ForkNode from './ForkNode';
 import JoinNode from './JoinNode';
@@ -16,20 +14,14 @@ import StateNode from './state/StateNode';
 
 const defaultNodes = [
 	{
-		data: {
-			description: Liferay.Language.get('begin-a-workflow'),
-			label: {[defaultLanguageId]: Liferay.Language.get('start')},
-		},
-		id: uuidv4(),
+		data: {},
+		id: 'start',
 		position: {x: 300, y: 100},
 		type: 'start',
 	},
 	{
-		data: {
-			description: Liferay.Language.get('conclude-the-workflow'),
-			label: {[defaultLanguageId]: Liferay.Language.get('end')},
-		},
-		id: uuidv4(),
+		data: {},
+		id: 'end',
 		position: {x: 300, y: 400},
 		type: 'end',
 	},

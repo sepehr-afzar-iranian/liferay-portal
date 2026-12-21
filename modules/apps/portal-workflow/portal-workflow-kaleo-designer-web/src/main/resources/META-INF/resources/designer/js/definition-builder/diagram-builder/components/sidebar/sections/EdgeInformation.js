@@ -10,17 +10,13 @@ import React, {useContext, useEffect, useState} from 'react';
 import {isEdge} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../../DefinitionBuilderContext';
-import {defaultLanguageId} from '../../../../constants';
 import {DiagramBuilderContext} from '../../../DiagramBuilderContext';
 import SidebarPanel from '../SidebarPanel';
 import {isTransitionNameDuplicated} from '../utils';
 import HelpIcon from './shared-components/HelpIcon';
-import {checkLabelErrors, getUpdatedLabelItem} from './utils';
 
 export default function EdgeInformation({errors, setErrors}) {
-	const {elements, selectedLanguageId, setElements} = useContext(
-		DefinitionBuilderContext
-	);
+	const {elements, setElements} = useContext(DefinitionBuilderContext);
 	const {
 		selectedItem,
 		setSelectedItem,
@@ -104,52 +100,6 @@ export default function EdgeInformation({errors, setErrors}) {
 	return (
 		<>
 			<SidebarPanel panelTitle={Liferay.Language.get('information')}>
-				<ClayForm.Group className={errors.label ? 'has-error' : ''}>
-					<label htmlFor="nodeLabel">
-						{Liferay.Language.get('label')}
-
-						<span className="ml-1 mr-1 text-warning">*</span>
-
-						<HelpIcon
-							message={Liferay.Language.get('label-name')}
-						/>
-					</label>
-
-					<ClayInput
-						id="edgeLabel"
-						onChange={({target}) => {
-							setErrors(checkLabelErrors(errors, target));
-
-							const key =
-								selectedLanguageId !== ''
-									? selectedLanguageId
-									: defaultLanguageId;
-
-							setSelectedItem(
-								getUpdatedLabelItem(key, selectedItem, target)
-							);
-						}}
-						type="text"
-						value={
-							(selectedLanguageId
-								? selectedItem?.data.label[selectedLanguageId]
-								: selectedItem?.data.label[
-										defaultLanguageId
-								  ]) || ''
-						}
-					/>
-
-					<ClayForm.FeedbackItem>
-						{errors.label && (
-							<>
-								<ClayForm.FeedbackIndicator symbol="exclamation-full" />
-
-								{Liferay.Language.get('this-field-is-required')}
-							</>
-						)}
-					</ClayForm.FeedbackItem>
-				</ClayForm.Group>
-
 				<ClayForm.Group
 					className={
 						errors.id.duplicated || errors.id.empty

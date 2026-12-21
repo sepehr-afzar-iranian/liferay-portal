@@ -13,7 +13,7 @@ import SidebarPanel from '../SidebarPanel';
 import {NodeInformationBaseSection} from './NodeInformationBaseSection';
 
 export default function NodeInformation({errors, setErrors}) {
-	const {elements, selectedLanguageId} = useContext(DefinitionBuilderContext);
+	const {elements} = useContext(DefinitionBuilderContext);
 	const {
 		selectedItem,
 		selectedItemNewId,
@@ -29,7 +29,6 @@ export default function NodeInformation({errors, setErrors}) {
 					errors={errors}
 					selectedItem={selectedItem}
 					selectedItemNewId={selectedItemNewId}
-					selectedLanguageId={selectedLanguageId}
 					setErrors={setErrors}
 					setSelectedItem={setSelectedItem}
 					setSelectedItemNewId={setSelectedItemNewId}

@@ -6,21 +6,14 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../../constants';
 import BaseNode from '../BaseNode';
 
 export default function StateNode({
-	data: {actions, description, label, newNode, notifications} = {},
+	data: {actions, description, newNode, notifications} = {},
 	descriptionSidebar,
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('state'),
-		};
-	}
-
 	return (
 		<BaseNode
 			actions={actions}
@@ -28,7 +21,7 @@ export default function StateNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="circle"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('state')}
 			newNode={newNode}
 			nodeTypeClassName="state-node"
 			notifications={notifications}

@@ -138,7 +138,6 @@ export const contents = {
 
 const errorsDefaultValues = {
 	id: false,
-	label: false,
 };
 
 export default function Sidebar() {
@@ -166,7 +165,7 @@ export default function Sidebar() {
 
 	useEffect(() => {
 		setBlockingError(() => {
-			if (errors?.label === true || errors?.id?.empty === true) {
+			if (errors?.id?.empty === true) {
 				return {
 					errorMessage: Liferay.Language.get(
 						'please-fill-out-the-fields-before-saving-or-publishing'

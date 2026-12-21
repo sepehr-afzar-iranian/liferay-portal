@@ -8,7 +8,6 @@ import {cleanup, fireEvent, render, wait} from '@testing-library/react';
 import React, {useContext} from 'react';
 
 import {DefinitionBuilderContext} from '../../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/DefinitionBuilderContext';
-import {defaultLanguageId} from '../../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/constants';
 import Sidebar, {
 	contents,
 } from '../../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/sidebar/Sidebar';
@@ -64,7 +63,7 @@ describe('The Sidebar component should', () => {
 			<MockDefinitionBuilderContext>
 				<MockDiagramBuilderContext
 					mockSelectedNode={{
-						data: {label: {[defaultLanguageId]: 'start node'}},
+						data: {},
 						id: 'node_0',
 						type: 'start',
 					}}
@@ -84,14 +83,10 @@ describe('The Sidebar component should', () => {
 
 		const labels = container.querySelectorAll('label');
 
-		expect(labels.length).toBe(3);
-		expect(labels[0]).toHaveTextContent('label*');
-		expect(labels[1]).toHaveTextContent('node name*');
-		expect(labels[2]).toHaveTextContent('description');
+		expect(labels.length).toBe(2);
+		expect(labels[0]).toHaveTextContent('node name*');
+		expect(labels[1]).toHaveTextContent('description');
 
-		const inputLabel = container.querySelector(
-			'input#workflowDefinitionBaseNodeLabel'
-		);
 		const inputName = container.querySelector(
 			'input#workflowDefinitionBaseNodeName'
 		);
@@ -99,7 +94,6 @@ describe('The Sidebar component should', () => {
 			'textarea#workflowDefinitionBaseNodeDescription'
 		);
 
-		expect(inputLabel).toHaveValue('start node');
 		expect(inputName).toHaveValue('node_0');
 		expect(textareaDescription).toHaveValue('');
 	});
@@ -131,7 +125,6 @@ describe('The Sidebar component should', () => {
 					mockSelectedNode={{
 						data: {
 							assignments: {assignmentType: ['user']},
-							label: {[defaultLanguageId]: 'task node'},
 						},
 						id: 'node_0',
 						type: 'task',
@@ -152,7 +145,7 @@ describe('The Sidebar component should', () => {
 			<MockDefinitionBuilderContext>
 				<MockDiagramBuilderContext
 					mockSelectedNode={{
-						data: {label: {[defaultLanguageId]: 'condition node'}},
+						data: {},
 						id: 'node_1',
 						type: 'condition',
 					}}
@@ -162,7 +155,7 @@ describe('The Sidebar component should', () => {
 
 				<MockDiagramBuilderContext
 					mockSelectedNode={{
-						data: {label: {[defaultLanguageId]: 'end node'}},
+						data: {},
 						id: 'node_2',
 						type: 'end',
 					}}
@@ -172,7 +165,7 @@ describe('The Sidebar component should', () => {
 
 				<MockDiagramBuilderContext
 					mockSelectedNode={{
-						data: {label: {[defaultLanguageId]: 'start node'}},
+						data: {},
 						id: 'node_3',
 						type: 'start',
 					}}
@@ -195,7 +188,6 @@ describe('The Sidebar component should', () => {
 						data: {
 							actions: {name: ['action']},
 							assignments: {assignmentType: ['user']},
-							label: {[defaultLanguageId]: 'task node'},
 							notifications: {name: ['notification']},
 						},
 						id: 'node_0',
@@ -217,19 +209,19 @@ describe('The Sidebar component should', () => {
 	it('Remove the selected node and its edges when the delete action is confirmed', async () => {
 		const mockElements = [
 			{
-				data: {label: {[defaultLanguageId]: 'start'}},
+				data: {},
 				id: 'start',
 				position: {x: 0, y: 0},
 				type: 'start',
 			},
 			{
-				data: {label: {[defaultLanguageId]: 'review'}},
+				data: {},
 				id: 'review',
 				position: {x: 0, y: 100},
 				type: 'task',
 			},
 			{
-				data: {label: {[defaultLanguageId]: 'end'}},
+				data: {},
 				id: 'end',
 				position: {x: 0, y: 200},
 				type: 'end',

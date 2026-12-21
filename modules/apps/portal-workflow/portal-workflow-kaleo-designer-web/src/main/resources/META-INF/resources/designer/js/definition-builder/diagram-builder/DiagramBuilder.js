@@ -21,10 +21,9 @@ import ReactFlow, {
 } from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../DefinitionBuilderContext';
-import {defaultLanguageId} from '../constants';
 import DeserializeUtil from '../source-builder/deserializeUtil';
 import {singleEventObserver} from '../util/EventObserver';
-import {uuidv4} from '../util/helpers';
+import {getUniqueName, uuidv4} from '../util/helpers';
 import {DiagramBuilderContextProvider} from './DiagramBuilderContext';
 import {nodeTypes} from './components/nodes/utils';
 import Sidebar from './components/sidebar/Sidebar';
@@ -49,7 +48,6 @@ if (ReactFlowDefault.default) {
 export default function DiagramBuilder({content, readOnly = false}) {
 	const {
 		elements,
-		selectedLanguageId,
 		setDefinitionDescription,
 		setDefinitionName,
 		setDefinitionVersion,
@@ -89,20 +87,23 @@ export default function DiagramBuilder({content, readOnly = false}) {
 				element.data.defaultEdge
 		).length;
 
-		const newEdgeId = uuidv4();
-
 		const newEdge = {
 			...params,
 			arrowHeadType: 'arrowclosed',
 			data: {
 				defaultEdge,
-				label: {
-					[defaultLanguageId]:
-						Liferay.Language.get('transition-label'),
-				},
-				name: newEdgeId,
+				name: getUniqueName(
+					'transition',
+					elements
+						.filter(
+							(element) =>
+								isEdge(element) &&
+								element.source === params.source
+						)
+						.map(({data}) => data.name)
+				),
 			},
-			id: newEdgeId,
+			id: uuidv4(),
 			type: 'transition',
 		};
 
@@ -172,14 +173,17 @@ export default function DiagramBuilder({content, readOnly = false}) {
 					newNode: true,
 				};
 
-				const newNode = {
-					data,
-					id: uuidv4(),
-					position,
-					type,
-				};
-
-				setElements((elements) => elements.concat(newNode));
+				setElements((elements) =>
+					elements.concat({
+						data,
+						id: getUniqueName(
+							type,
+							elements.map(({id}) => id)
+						),
+						position,
+						type,
+					})
+				);
 			}
 			setCollidingElements(null);
 		},
@@ -288,12 +292,7 @@ export default function DiagramBuilder({content, readOnly = false}) {
 	};
 
 	useEffect(() => {
-		if (
-			selectedItem &&
-			(selectedLanguageId
-				? selectedItem.data.label[selectedLanguageId] !== ''
-				: selectedItem.data.label[defaultLanguageId] !== '')
-		) {
+		if (selectedItem) {
 			setElements((elements) =>
 				elements.map((element) => {
 					if (element.id === selectedItem.id) {
@@ -427,8 +426,20 @@ export default function DiagramBuilder({content, readOnly = false}) {
 
 		// Resolve role/user names for assignments and notifications.
 
-		populateAssignmentsData(loadedElements, setElements);
-		populateNotificationsData(loadedElements, setElements);
+		let current = true;
+
+		const updateElements = (update) => {
+			if (current) {
+				setElements(update);
+			}
+		};
+
+		populateAssignmentsData(loadedElements, updateElements);
+		populateNotificationsData(loadedElements, updateElements);
+
+		return () => {
+			current = false;
+		};
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [content]);

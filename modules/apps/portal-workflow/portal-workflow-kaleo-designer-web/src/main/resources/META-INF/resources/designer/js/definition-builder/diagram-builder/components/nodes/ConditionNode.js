@@ -6,14 +6,12 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../constants';
 import BaseNode from './BaseNode';
 
 export default function ConditionNode({
 	data: {
 		actions,
 		description,
-		label,
 		newNode,
 		notifications,
 		script,
@@ -23,12 +21,6 @@ export default function ConditionNode({
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('condition-node'),
-		};
-	}
-
 	if (!script) {
 		script = 'returnValue = "Transition Name"';
 	}
@@ -40,7 +32,7 @@ export default function ConditionNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="diamond"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('condition-node')}
 			newNode={newNode}
 			nodeTypeClassName="condition-node"
 			notifications={notifications}

@@ -7,7 +7,6 @@ import '@testing-library/jest-dom/extend-expect';
 import {render} from '@testing-library/react';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/constants';
 import ConditionNode from '../../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/components/nodes/ConditionNode';
 import MockDefinitionBuilderContext from '../../../../../../mock/MockDefinitionBuilderContext';
 import MockDiagramBuilderContext from '../../../../../../mock/MockDiagramBuilderContext';
@@ -37,15 +36,15 @@ describe('The ConditionNode component should', () => {
 		expect(description).toHaveTextContent('execute-conditional-logic');
 	});
 
-	it('Be rendered with custom label and description', () => {
+	it('Be rendered with its name and custom description', () => {
 		const renderResult = render(
 			<MockDefinitionBuilderContext>
 				<MockDiagramBuilderContext>
 					<ConditionNode
 						data={{
 							description: 'test description',
-							label: {[defaultLanguageId]: 'test label'},
 						}}
+						id="test-name"
 					/>
 				</MockDiagramBuilderContext>
 			</MockDefinitionBuilderContext>
@@ -56,7 +55,7 @@ describe('The ConditionNode component should', () => {
 		const label = container.querySelector('span.node-label');
 		const description = container.querySelector('span.node-description');
 
-		expect(label).toHaveTextContent('test label');
+		expect(label).toHaveTextContent('test-name');
 		expect(description).toHaveTextContent('test description');
 	});
 });

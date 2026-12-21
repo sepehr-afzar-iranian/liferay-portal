@@ -6,7 +6,6 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../constants';
 import BaseNode from './BaseNode';
 
 export default function TaskNode({
@@ -14,7 +13,6 @@ export default function TaskNode({
 		actions,
 		assignments,
 		description,
-		label,
 		newNode,
 		notifications,
 		taskTimers,
@@ -23,12 +21,6 @@ export default function TaskNode({
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('task'),
-		};
-	}
-
 	if (!assignments) {
 		assignments = {assignmentType: ['user']};
 	}
@@ -41,7 +33,7 @@ export default function TaskNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="check-circle-full"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('task')}
 			newNode={newNode}
 			nodeTypeClassName="task-node"
 			notifications={notifications}

@@ -25,6 +25,18 @@ function uuidv4() {
 	});
 }
 
+// Readable names such as task-1, since the name is what the workflow stores.
+
+function getUniqueName(type, names) {
+	let index = 1;
+
+	while (names.includes(`${type}-${index}`)) {
+		index++;
+	}
+
+	return `${type}-${index}`;
+}
+
 // Same {0}-style placeholder replacement as Liferay.Util.sub.
 
 function sub(template, ...args) {
@@ -35,4 +47,4 @@ function sub(template, ...args) {
 	);
 }
 
-export {escapeHTML, sub, uuidv4};
+export {escapeHTML, getUniqueName, sub, uuidv4};

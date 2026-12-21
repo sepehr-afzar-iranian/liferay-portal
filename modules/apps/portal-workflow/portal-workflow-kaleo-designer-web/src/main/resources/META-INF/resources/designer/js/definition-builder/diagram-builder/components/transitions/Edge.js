@@ -9,7 +9,6 @@ import React, {useContext, useMemo} from 'react';
 import {EdgeText, getBezierPath, useStoreState} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
-import {defaultLanguageId} from '../../../constants';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
 import getBezierEdgeCenter from '../../util/getBezierEdgeCenter';
 import MarkerEndDefinition, {getMarkerEndId} from './MarkerEndDefinition';
@@ -17,29 +16,15 @@ import {getEdgeParams} from './utils';
 
 function Edge(props) {
 	const {
-		data: {defaultEdge = true, label},
+		data: {defaultEdge = true, name},
 		id,
 		source,
 		style = {},
 		target,
 	} = props;
 
-	const {elements, selectedLanguageId} = useContext(DefinitionBuilderContext);
+	const {elements} = useContext(DefinitionBuilderContext);
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
-
-	let labelProps = label;
-
-	if (!labelProps || !labelProps[defaultLanguageId]) {
-		labelProps = {
-			[defaultLanguageId]: Liferay.Language.get('task'),
-		};
-	}
-
-	let edgeLabel = labelProps[defaultLanguageId];
-
-	if (selectedLanguageId && labelProps[selectedLanguageId]) {
-		edgeLabel = labelProps[selectedLanguageId];
-	}
 
 	const nodes = useStoreState((state) => state.nodes);
 
@@ -135,7 +120,7 @@ function Edge(props) {
 			/>
 
 			<EdgeText
-				label={edgeLabel?.toUpperCase()}
+				label={name}
 				labelBgBorderRadius="13px"
 				labelBgPadding={[8, 4]}
 				labelShowBg={true}
@@ -151,7 +136,7 @@ function Edge(props) {
 Edge.propTypes = {
 	data: PropTypes.shape({
 		defaultEdge: PropTypes.bool,
-		label: PropTypes.object,
+		name: PropTypes.string,
 	}),
 	id: PropTypes.string.isRequired,
 	source: PropTypes.string,

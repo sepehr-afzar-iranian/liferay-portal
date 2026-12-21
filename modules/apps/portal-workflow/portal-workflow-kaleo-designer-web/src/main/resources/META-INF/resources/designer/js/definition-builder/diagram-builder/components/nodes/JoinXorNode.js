@@ -6,21 +6,14 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../constants';
 import BaseNode from './BaseNode';
 
 export default function JoinXorNode({
-	data: {actions, description, label, newNode, notifications} = {},
+	data: {actions, description, newNode, notifications} = {},
 	descriptionSidebar,
 	id,
 	...otherProps
 }) {
-	if (!label || !label[defaultLanguageId]) {
-		label = {
-			[defaultLanguageId]: Liferay.Language.get('join-xor-node'),
-		};
-	}
-
 	return (
 		<BaseNode
 			actions={actions}
@@ -28,7 +21,7 @@ export default function JoinXorNode({
 			descriptionSidebar={descriptionSidebar}
 			icon="arrow-xor"
 			id={id}
-			label={label}
+			label={Liferay.Language.get('join-xor-node')}
 			newNode={newNode}
 			nodeTypeClassName="join-xor-node"
 			notifications={notifications}

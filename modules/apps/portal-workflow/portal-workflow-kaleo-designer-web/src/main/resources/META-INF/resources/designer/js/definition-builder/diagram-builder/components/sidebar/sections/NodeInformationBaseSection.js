@@ -6,61 +6,19 @@
 import ClayForm, {ClayInput} from '@clayui/form';
 import React from 'react';
 
-import {defaultLanguageId} from '../../../../constants';
 import HelpIcon from './shared-components/HelpIcon';
-import {checkIdErrors, checkLabelErrors, getUpdatedLabelItem} from './utils';
+import {checkIdErrors} from './utils';
 export function NodeInformationBaseSection({
 	elements,
 	errors,
 	selectedItem,
 	selectedItemNewId,
-	selectedLanguageId,
 	setErrors,
 	setSelectedItem,
 	setSelectedItemNewId,
 }) {
 	return (
 		<>
-			<ClayForm.Group className={errors.label ? 'has-error' : ''}>
-				<label htmlFor="workflowDefinitionBaseNodeLabel">
-					{Liferay.Language.get('label')}
-
-					<span className="ml-1 mr-1 text-warning">*</span>
-
-					<HelpIcon message={Liferay.Language.get('label-name')} />
-				</label>
-
-				<ClayInput
-					id="workflowDefinitionBaseNodeLabel"
-					onChange={({target}) => {
-						setErrors(checkLabelErrors(errors, target));
-						const key =
-							selectedLanguageId !== ''
-								? selectedLanguageId
-								: defaultLanguageId;
-						setSelectedItem(
-							getUpdatedLabelItem(key, selectedItem, target)
-						);
-					}}
-					type="text"
-					value={
-						(selectedLanguageId
-							? selectedItem?.data.label[selectedLanguageId]
-							: selectedItem?.data.label[defaultLanguageId]) || ''
-					}
-				/>
-
-				<ClayForm.FeedbackItem>
-					{errors.label && (
-						<>
-							<ClayForm.FeedbackIndicator symbol="exclamation-full" />
-
-							{Liferay.Language.get('this-field-is-required')}
-						</>
-					)}
-				</ClayForm.FeedbackItem>
-			</ClayForm.Group>
-
 			<ClayForm.Group
 				className={
 					errors.id instanceof Object &&
