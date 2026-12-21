@@ -92,4 +92,39 @@ describe('DiagramBuilder layout', () => {
 
 		expect(created.position).toEqual({x: 36, y: 51});
 	});
+
+	it('laysOutOnlyNodesWithoutXY', async () => {
+		// Drop the metadata of `review` only; the other nodes keep their xy.
+
+		const mixed = WITH_METADATA.replace(
+			/(<name>review<\/name>\s*)<metadata>[\s\S]*?<\/metadata>/,
+			'$1'
+		);
+
+		expect(mixed).not.toBe(WITH_METADATA);
+
+		renderBuilder(mixed);
+
+		await wait(() => expect(nodesOf(latestElements).length).toBe(4));
+
+		const original = nodesOf(new DeserializeUtil(WITH_METADATA).getElements());
+		const nodes = nodesOf(latestElements);
+
+		nodes.forEach((node) => {
+			const before = original.find(({id}) => id === node.id).position;
+
+			if (node.id === 'review') {
+				expect(typeof node.position.x).toBe('number');
+				expect(typeof node.position.y).toBe('number');
+				expect(node.position).not.toEqual(before);
+			}
+			else {
+				expect(node.position).toEqual(before);
+			}
+		});
+
+		expect(
+			new Set(nodes.map(({position}) => `${position.x},${position.y}`)).size
+		).toBe(nodes.length);
+	});
 });

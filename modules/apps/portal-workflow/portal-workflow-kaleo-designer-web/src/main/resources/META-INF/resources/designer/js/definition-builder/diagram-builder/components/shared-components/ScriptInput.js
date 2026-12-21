@@ -5,21 +5,20 @@
 
 import ClayForm, {ClayInput, ClaySelect} from '@clayui/form';
 import PropTypes from 'prop-types';
-import React, {useContext, useState} from 'react';
+import React, {useState} from 'react';
 
-import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DEFAULT_LANGUAGE} from '../../../source-builder/constants';
-import {filterScriptOption} from '../../util/filterScriptOption';
+
+// Exactly the script-language values of the 7_3_0 workflow XSD.
 
 const scriptLanguageOptions = [
-	{
-		label: Liferay.Language.get('groovy'),
-		value: 'groovy',
-	},
-	{
-		label: Liferay.Language.get('java'),
-		value: 'java',
-	},
+	{label: 'BeanShell', value: 'beanshell'},
+	{label: 'Drools', value: 'drl'},
+	{label: 'Groovy', value: 'groovy'},
+	{label: 'Java', value: 'java'},
+	{label: 'JavaScript', value: 'javascript'},
+	{label: 'Python', value: 'python'},
+	{label: 'Ruby', value: 'ruby'},
 ];
 
 const ScriptInput = ({
@@ -28,19 +27,9 @@ const ScriptInput = ({
 	inputValue,
 	updateSelectedItem,
 }) => {
-	const {
-		allowScriptContentToBeExecutedOrIncluded,
-		hadGroovyOrJavaScriptBefore,
-	} = useContext(DefinitionBuilderContext);
 	const [script, setScript] = useState(inputValue);
 	const [scriptLanguage, setScriptLanguage] = useState(
 		defaultScriptLanguage || DEFAULT_LANGUAGE
-	);
-
-	const filteredScriptLanguageOptions = filterScriptOption(
-		allowScriptContentToBeExecutedOrIncluded,
-		hadGroovyOrJavaScriptBefore,
-		scriptLanguageOptions
 	);
 
 	return (
@@ -58,7 +47,7 @@ const ScriptInput = ({
 				}}
 				onClickCapture={() => handleClickCapture(scriptLanguage)}
 			>
-				{filteredScriptLanguageOptions.map((item) => (
+				{scriptLanguageOptions.map((item) => (
 					<ClaySelect.Option
 						key={item.value}
 						label={item.label}

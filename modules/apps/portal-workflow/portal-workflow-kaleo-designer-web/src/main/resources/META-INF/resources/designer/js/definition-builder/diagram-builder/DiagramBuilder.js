@@ -393,7 +393,13 @@ export default function DiagramBuilder({content}) {
 		// Only definitions without xy metadata get an automatic layout.
 
 		if (loadedElements.some(({autoPositioned}) => autoPositioned)) {
-			loadedElements = layoutElements(loadedElements);
+			const laidOut = layoutElements(loadedElements);
+
+			// Nodes with xy keep it; only the others take the dagre spot.
+
+			loadedElements = loadedElements.map((element, index) =>
+				element.autoPositioned ? laidOut[index] : element
+			);
 		}
 
 		const metadata = deserializeUtil.getMetadata();

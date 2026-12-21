@@ -56,4 +56,22 @@ describe('deletingNodeRemovesItsTransitions', () => {
 		expect(serialized).not.toContain('<name>update</name>');
 		expect(findUnsupportedContent(serialized)).toEqual([]);
 	});
+
+	it('keeps unrelated transitions and handles a self-loop', () => {
+		const elements = [
+			{id: 'a', position: {x: 0, y: 0}, type: 'task'},
+			{id: 'b', position: {x: 0, y: 0}, type: 'task'},
+			{id: 'c', position: {x: 0, y: 0}, type: 'task'},
+			{id: 'a-b', source: 'a', target: 'b', type: 'transition'},
+			{id: 'b-b', source: 'b', target: 'b', type: 'transition'},
+			{id: 'b-c', source: 'b', target: 'c', type: 'transition'},
+			{id: 'c-a', source: 'c', target: 'a', type: 'transition'},
+		];
+
+		expect(removeNode(elements, 'b').map(({id}) => id)).toEqual([
+			'a',
+			'c',
+			'c-a',
+		]);
+	});
 });

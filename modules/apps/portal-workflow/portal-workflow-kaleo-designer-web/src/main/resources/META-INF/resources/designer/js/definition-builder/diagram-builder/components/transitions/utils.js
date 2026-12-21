@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {ArrowHeadType, Position} from 'react-flow-renderer';
+import {Position} from 'react-flow-renderer';
 
 function getNodeIntersection(intersectionNode, targetNode) {
 	const {
@@ -70,30 +70,4 @@ export function getEdgeParams(source, target) {
 		tx: targetIntersectionPoint.x,
 		ty: targetIntersectionPoint.y,
 	};
-}
-
-export function createElements() {
-	const elements = [];
-	const center = {x: window.innerWidth / 2, y: window.innerHeight / 2};
-
-	elements.push({data: {label: 'Target'}, id: 'target', position: center});
-
-	for (let i = 0; i < 8; i++) {
-		const degrees = i * (360 / 8);
-		const radians = degrees * (Math.PI / 180);
-		const x = 250 * Math.cos(radians) + center.x;
-		const y = 250 * Math.sin(radians) + center.y;
-
-		elements.push({data: {label: 'Source'}, id: `${i}`, position: {x, y}});
-
-		elements.push({
-			arrowHeadType: ArrowHeadType.Arrow,
-			id: `edge-${i}`,
-			source: `${i}`,
-			target: 'target',
-			type: 'floating',
-		});
-	}
-
-	return elements;
 }
