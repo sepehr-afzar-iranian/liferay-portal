@@ -310,6 +310,8 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 								).put(
 									"saveURL", saveWorkflowDefinitionURL
 								).put(
+									"sessionTimeout", session.getMaxInactiveInterval()
+								).put(
 									"translations", translations
 								).put(
 									"version", version

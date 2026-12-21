@@ -43,6 +43,8 @@ import submitDefinition from './util/submitDefinition';
  * - readOnly: boolean. View only: nothing is editable and Save/Publish are
  *   disabled. Default false.
  * - saveURL: string. The save action URL.
+ * - sessionTimeout: number. Seconds until the server ends an idle session; 0 or
+ *   less if it never does. Default 0.
  * - translations: {[languageId]: string}. The title per locale, posted as
  *   `title_<languageId>`.
  * - version: string|number. Written to <version> when the XML has none.
@@ -56,8 +58,6 @@ const PARSE_ERROR = '(parse error)';
 // load it (a throw in its effect would unmount the whole page).
 
 const ROUND_TRIP_FAILED = '(round trip failed)';
-
-const EXTEND_SESSION_INTERVAL = 5 * 60 * 1000;
 
 const diagramCannotLoad = (paths) =>
 	paths.includes(PARSE_ERROR) || paths.includes(ROUND_TRIP_FAILED);
@@ -74,6 +74,7 @@ export default function DefinitionBuilder({
 	publishURL = '',
 	readOnly = false,
 	saveURL = '',
+	sessionTimeout = 0,
 	translations = {},
 	version = '',
 }) {
@@ -111,7 +112,7 @@ export default function DefinitionBuilder({
 	const diagramTextRef = useRef(diagram.content);
 
 	useEffect(() => {
-		if (readOnly) {
+		if (readOnly || sessionTimeout <= 0) {
 			return;
 		}
 
@@ -124,10 +125,10 @@ export default function DefinitionBuilder({
 					`${Liferay.ThemeDisplay.getPathMain()}/portal/extend_session`
 				).catch(() => {});
 			}
-		}, EXTEND_SESSION_INTERVAL);
+		}, (sessionTimeout * 1000) / 2);
 
 		return () => clearInterval(interval);
-	}, [readOnly]);
+	}, [readOnly, sessionTimeout]);
 
 	const unsupportedMode = unsupported.length > 0;
 
@@ -314,6 +315,7 @@ DefinitionBuilder.propTypes = {
 	publishURL: PropTypes.string,
 	readOnly: PropTypes.bool,
 	saveURL: PropTypes.string,
+	sessionTimeout: PropTypes.number,
 	translations: PropTypes.object,
 	version: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 };

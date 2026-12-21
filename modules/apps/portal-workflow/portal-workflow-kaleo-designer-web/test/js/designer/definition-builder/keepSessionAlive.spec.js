@@ -9,7 +9,9 @@ import React from 'react';
 
 import DefinitionBuilder from '../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/DefinitionBuilder';
 
-const FIVE_MINUTES = 5 * 60 * 1000;
+const SESSION_TIMEOUT = 60;
+
+const HALF_TIMEOUT = (SESSION_TIMEOUT * 1000) / 2;
 
 describe('While the designer is open it should', () => {
 	const originalGetPathMain = Liferay.ThemeDisplay.getPathMain;
@@ -44,41 +46,49 @@ describe('While the designer is open it should', () => {
 	});
 
 	it('extend the session when the portal does not, ignoring failures', () => {
-		render(<DefinitionBuilder />);
+		render(<DefinitionBuilder sessionTimeout={SESSION_TIMEOUT} />);
 
 		expect(getPings()).toHaveLength(0);
 
-		jest.advanceTimersByTime(2 * FIVE_MINUTES);
+		jest.advanceTimersByTime(2 * HALF_TIMEOUT);
 
 		expect(getPings()).toHaveLength(2);
 	});
 
 	it('leave the session to Liferay.Session, even when it is created late', () => {
-		render(<DefinitionBuilder />);
+		render(<DefinitionBuilder sessionTimeout={SESSION_TIMEOUT} />);
 
 		Liferay.Session = {};
 
-		jest.advanceTimersByTime(2 * FIVE_MINUTES);
+		jest.advanceTimersByTime(2 * HALF_TIMEOUT);
 
 		expect(getPings()).toHaveLength(0);
 	});
 
 	it('stop extending the session after it is unmounted', () => {
-		const {unmount} = render(<DefinitionBuilder />);
+		const {unmount} = render(<DefinitionBuilder sessionTimeout={SESSION_TIMEOUT} />);
 
-		jest.advanceTimersByTime(FIVE_MINUTES);
+		jest.advanceTimersByTime(HALF_TIMEOUT);
 
 		unmount();
 
-		jest.advanceTimersByTime(2 * FIVE_MINUTES);
+		jest.advanceTimersByTime(2 * HALF_TIMEOUT);
 
 		expect(getPings()).toHaveLength(1);
 	});
 
 	it('not extend the session in read-only mode', () => {
-		render(<DefinitionBuilder readOnly />);
+		render(<DefinitionBuilder readOnly sessionTimeout={SESSION_TIMEOUT} />);
 
-		jest.advanceTimersByTime(2 * FIVE_MINUTES);
+		jest.advanceTimersByTime(2 * HALF_TIMEOUT);
+
+		expect(getPings()).toHaveLength(0);
+	});
+
+	it('not extend a session that never ends', () => {
+		render(<DefinitionBuilder sessionTimeout={-1} />);
+
+		jest.advanceTimersByTime(HALF_TIMEOUT);
 
 		expect(getPings()).toHaveLength(0);
 	});
