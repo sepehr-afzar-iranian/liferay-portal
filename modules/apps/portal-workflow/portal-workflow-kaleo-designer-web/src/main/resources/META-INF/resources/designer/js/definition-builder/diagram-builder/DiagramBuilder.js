@@ -46,12 +46,13 @@ if (ReactFlowDefault.default) {
 	ReactFlowDefault = ReactFlowDefault.default;
 }
 
-export default function DiagramBuilder({content}) {
+export default function DiagramBuilder({content, readOnly = false}) {
 	const {
 		elements,
 		selectedLanguageId,
 		setDefinitionDescription,
 		setDefinitionName,
+		setDefinitionVersion,
 		setElements,
 		setShowDefinitionInfo,
 	} = useContext(DefinitionBuilderContext);
@@ -385,7 +386,7 @@ export default function DiagramBuilder({content}) {
 		const deserializeUtil = new DeserializeUtil(content);
 
 		// An invalid definition yields no elements; keep what is shown.
-		// Reporting the error is Task 7's job (source view).
+		// DefinitionBuilder reports the error.
 
 		if (deserializeUtil.getError()) {
 			return;
@@ -409,6 +410,7 @@ export default function DiagramBuilder({content}) {
 
 		setDefinitionDescription?.(metadata.description);
 		setDefinitionName?.(metadata.name);
+		setDefinitionVersion?.(metadata.version);
 		setElements(loadedElements);
 
 		// Resolve role/user names for assignments and notifications.
@@ -444,6 +446,8 @@ export default function DiagramBuilder({content}) {
 						elements={elements}
 						minZoom="0.1"
 						nodeTypes={nodeTypes}
+						nodesConnectable={!readOnly}
+						nodesDraggable={!readOnly}
 						onConnect={onConnect}
 						onConnectEnd={onConnectEnd}
 						onConnectStart={onConnectStart}
@@ -460,7 +464,7 @@ export default function DiagramBuilder({content}) {
 					<Background size={1} />
 				</div>
 
-				<Sidebar />
+				{!readOnly && <Sidebar />}
 			</div>
 		</DiagramBuilderContextProvider>
 	);
@@ -468,4 +472,5 @@ export default function DiagramBuilder({content}) {
 
 DiagramBuilder.propTypes = {
 	content: PropTypes.string,
+	readOnly: PropTypes.bool,
 };

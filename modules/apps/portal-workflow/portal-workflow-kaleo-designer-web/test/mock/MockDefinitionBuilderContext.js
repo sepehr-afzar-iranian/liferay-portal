@@ -13,23 +13,33 @@ export default function MockDefinitionBuilderContext({
 	children,
 	mockElements = defaultNodes,
 }) {
+	const [blockingError, setBlockingError] = useState({errorType: ''});
 	const [definitionDescription, setDefinitionDescription] = useState('');
 	const [definitionName, setDefinitionName] = useState('');
+	const [
+		definitionTitleTranslations,
+		setDefinitionTitleTranslations,
+	] = useState({});
 	const [elements, setElements] = useState(mockElements);
 	const [selectedLanguageId, setSelectedLanguageId] = useState('');
 	const [showDefinitionInfo, setShowDefinitionInfo] = useState(false);
 
 	const contextProps = {
+		blockingError,
 		definitionDescription,
 		definitionName,
+		definitionTitleTranslations,
 		elements,
 		selectedLanguageId,
+		setBlockingError,
 		setDefinitionDescription,
 		setDefinitionName,
+		setDefinitionTitleTranslations,
 		setElements,
 		setSelectedLanguageId,
 		setShowDefinitionInfo,
 		showDefinitionInfo,
+		sourceView: false,
 	};
 
 	return (

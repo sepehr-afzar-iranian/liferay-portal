@@ -3,8 +3,260 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import React from 'react';
+import ClayAlert from '@clayui/alert';
+import classNames from 'classnames';
+import PropTypes from 'prop-types';
+import React, {useRef, useState} from 'react';
+import {ReactFlowProvider, isEdge, isNode} from 'react-flow-renderer';
 
-export default function DefinitionBuilder(props) {
-	return <div className="definition-builder-stub">{props.title}</div>;
+import {DefinitionBuilderContextProvider} from './DefinitionBuilderContext';
+import {defaultLanguageId} from './constants';
+import DiagramBuilder from './diagram-builder/DiagramBuilder';
+import {defaultNodes} from './diagram-builder/components/nodes/utils';
+import UpperToolbar from './shared/components/toolbar/UpperToolbar';
+import SourceBuilder from './source-builder/SourceBuilder';
+import {xmlNamespace} from './source-builder/constants';
+import DeserializeUtil from './source-builder/deserializeUtil';
+import {serializeDefinition} from './source-builder/serializeUtil';
+import findUnsupportedContent from './source-builder/unsupportedContent';
+import submitDefinition from './util/submitDefinition';
+
+/**
+ * Props contract (edit_workflow_definition.jsp). Every prop is optional, so
+ * the page renders an empty new workflow when one is missing.
+ *
+ * - active: boolean. The definition is published: Publish reads "update" and
+ *   Save is hidden. Default false.
+ * - canPublish: boolean. Show Publish/Update. Default true.
+ * - content: string. The stored definition XML; '' for a new workflow.
+ * - displayNames: string[]. Display names matching `languageIds`.
+ * - languageIds: string[]. Locales offered for the title. Default
+ *   [defaultLanguageId].
+ * - name: string. The stored definition name, posted back as `name` (it can
+ *   differ from the XML <name>); '' for a new workflow.
+ * - portletNamespace: string. Prefix of the posted parameters.
+ * - publishURL: string. The deploy action URL.
+ * - readOnly: boolean. View only: nothing is editable and Save/Publish are
+ *   disabled. Default false.
+ * - saveURL: string. The save action URL.
+ * - translations: {[languageId]: string}. The title per locale, posted as
+ *   `title_<languageId>`.
+ * - version: string|number. Written to <version> when the XML has none.
+ *
+ * defaultLanguageId comes from ThemeDisplay (./constants), not from props.
+ */
+
+const PARSE_ERROR = '(parse error)';
+
+export default function DefinitionBuilder({
+	active = false,
+	canPublish = true,
+	content = '',
+	displayNames,
+	languageIds = [defaultLanguageId],
+	name = '',
+	portletNamespace = '',
+	publishURL = '',
+	readOnly = false,
+	saveURL = '',
+	translations = {},
+	version = '',
+}) {
+	// A new workflow ('') is not read-only; anything the diagram would change
+	// on save opens read-only mode.
+
+	const [unsupported, setUnsupported] = useState(() =>
+		content ? findUnsupportedContent(content) : []
+	);
+	const [blockingError, setBlockingError] = useState({errorType: ''});
+	const [definitionDescription, setDefinitionDescription] = useState('');
+	const [definitionName, setDefinitionName] = useState('');
+	const [
+		definitionTitleTranslations,
+		setDefinitionTitleTranslations,
+	] = useState(translations);
+	const [definitionVersion, setDefinitionVersion] = useState('');
+	const [diagram, setDiagram] = useState({
+		content: content || undefined,
+		key: 0,
+	});
+	const [elements, setElements] = useState(content ? [] : defaultNodes);
+	const [selectedLanguageId, setSelectedLanguageId] = useState('');
+	const [showDefinitionInfo, setShowDefinitionInfo] = useState(false);
+	const [sourceError, setSourceError] = useState(false);
+	const [sourceText, setSourceText] = useState(content);
+	const [sourceView, setSourceView] = useState(() =>
+		unsupported.includes(PARSE_ERROR)
+	);
+
+	// The XML the diagram currently shows; unchanged source text leaves the
+	// diagram (and its unsaved edits) alone.
+
+	const diagramTextRef = useRef(content);
+
+	const unsupportedMode = unsupported.length > 0;
+
+	const serialize = () =>
+		serializeDefinition(
+			xmlNamespace,
+			{
+				description: definitionDescription,
+				name: definitionName,
+				version: definitionVersion || version,
+			},
+			elements.filter(isNode),
+			elements.filter(isEdge)
+		);
+
+	const showSource = () => {
+		// Read-only mode keeps the text verbatim; the diagram cannot hold it.
+
+		if (!unsupportedMode) {
+			const text = serialize();
+
+			diagramTextRef.current = text;
+			setSourceText(text);
+		}
+
+		setSourceView(true);
+	};
+
+	const showDiagram = () => {
+		if (new DeserializeUtil(sourceText).getError()) {
+			setSourceError(true);
+
+			return;
+		}
+
+		if (sourceText !== diagramTextRef.current) {
+			diagramTextRef.current = sourceText;
+
+			// Read-only mode hides the sidebar, which would otherwise reset it.
+
+			setBlockingError({errorType: ''});
+			setDiagram(({key}) => ({content: sourceText, key: key + 1}));
+			setUnsupported(findUnsupportedContent(sourceText));
+		}
+
+		setSourceError(false);
+		setSourceView(false);
+	};
+
+	const submit = (action) =>
+		submitDefinition({
+			content: unsupportedMode || sourceView ? sourceText : serialize(),
+			name,
+			portletNamespace,
+			translations: definitionTitleTranslations,
+			url: action === 'publish' ? publishURL : saveURL,
+		});
+
+	const contextProps = {
+		blockingError,
+		definitionDescription,
+		definitionName,
+		definitionTitleTranslations,
+		elements,
+		selectedLanguageId,
+		setBlockingError,
+		setDefinitionDescription,
+		setDefinitionName,
+		setDefinitionTitleTranslations,
+		setDefinitionVersion,
+		setElements,
+		setSelectedLanguageId,
+		setShowDefinitionInfo,
+		showDefinitionInfo,
+		sourceView,
+	};
+
+	return (
+		<ReactFlowProvider>
+			<DefinitionBuilderContextProvider {...contextProps}>
+				<div className="definition-builder-app">
+					<UpperToolbar
+						active={active}
+						canPublish={canPublish}
+						displayNames={displayNames}
+						languageIds={languageIds}
+						onSubmit={submit}
+						onToggleView={sourceView ? showDiagram : showSource}
+						readOnly={readOnly}
+					/>
+
+					{sourceError && (
+						<ClayAlert
+							displayType="danger"
+							title={Liferay.Language.get('error')}
+						>
+							{Liferay.Language.get('please-enter-valid-content')}
+						</ClayAlert>
+					)}
+
+					{unsupportedMode && (
+						<ClayAlert
+							displayType="warning"
+							title={Liferay.Language.get('read-only')}
+						>
+							{unsupported.includes(PARSE_ERROR) ? (
+								Liferay.Language.get(
+									'please-enter-valid-content'
+								)
+							) : (
+								<>
+									{Liferay.Language.get(
+										'the-diagram-cannot-edit-these-elements-use-the-source-view'
+									)}
+
+									<ul className="mb-0">
+										{unsupported.map((path) => (
+											<li key={path}>{path}</li>
+										))}
+									</ul>
+								</>
+							)}
+						</ClayAlert>
+					)}
+
+					{sourceView && (
+						<SourceBuilder
+							onChange={(text) => {
+								setSourceError(false);
+								setSourceText(text);
+							}}
+							readOnly={readOnly}
+							value={sourceText}
+						/>
+					)}
+
+					{/* Hidden, not unmounted, so diagram edits survive the source view. */}
+
+					<div
+						className={classNames('h-100', {'d-none': sourceView})}
+					>
+						<DiagramBuilder
+							content={diagram.content}
+							key={diagram.key}
+							readOnly={readOnly || unsupportedMode}
+						/>
+					</div>
+				</div>
+			</DefinitionBuilderContextProvider>
+		</ReactFlowProvider>
+	);
 }
+
+DefinitionBuilder.propTypes = {
+	active: PropTypes.bool,
+	canPublish: PropTypes.bool,
+	content: PropTypes.string,
+	displayNames: PropTypes.arrayOf(PropTypes.string),
+	languageIds: PropTypes.arrayOf(PropTypes.string),
+	name: PropTypes.string,
+	portletNamespace: PropTypes.string,
+	publishURL: PropTypes.string,
+	readOnly: PropTypes.bool,
+	saveURL: PropTypes.string,
+	translations: PropTypes.object,
+	version: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+};
