@@ -12,9 +12,14 @@ const label = ({children: [first], tag}) =>
 	first?.tag === 'name' ? `${tag}[name=${first.text}]` : tag;
 
 // Collects what is in `input` but not in `output`. Children are matched by
-// label, in order; text differences are not reported (values, not content).
+// label, in order. A matched element whose canonical text differs is reported
+// by its own path (e.g. `version`): saving would change its value.
 
 function diff(input, output, prefix, found) {
+	if (prefix && input.text !== output.text) {
+		found.add(prefix);
+	}
+
 	Object.keys(input.attrs).forEach((name) => {
 		if (!(name in output.attrs)) {
 			found.add(`${prefix}/@${name}`);
@@ -42,29 +47,36 @@ function diff(input, output, prefix, found) {
 
 /**
  * Returns sorted unique paths of elements/attributes in `content` that are
- * lost by a deserialize + serialize round trip.
+ * lost or whose text is changed by a deserialize + serialize round trip.
+ * Unparseable content gives ['(parse error)']; a throw gives
+ * ['(round trip failed)'].
  */
 export default function findUnsupportedContent(content) {
-	const deserializeUtil = new DeserializeUtil(content);
+	try {
+		const deserializeUtil = new DeserializeUtil(content);
 
-	if (deserializeUtil.getError()) {
-		return ['(parse error)'];
+		if (deserializeUtil.getError()) {
+			return ['(parse error)'];
+		}
+
+		const elements = deserializeUtil.getElements();
+
+		const output = serializeDefinition(
+			xmlNamespace,
+			deserializeUtil.getMetadata(),
+			elements.filter((element) => element.type !== 'transition'),
+			elements.filter((element) => element.type === 'transition')
+		);
+
+		const found = new Set();
+
+		diff(canonical(content), canonical(output), '', found);
+
+		return Array.from(found)
+			.map((path) => path.slice(1))
+			.sort();
 	}
-
-	const elements = deserializeUtil.getElements();
-
-	const output = serializeDefinition(
-		xmlNamespace,
-		deserializeUtil.getMetadata(),
-		elements.filter((element) => element.type !== 'transition'),
-		elements.filter((element) => element.type === 'transition')
-	);
-
-	const found = new Set();
-
-	diff(canonical(content), canonical(output), '', found);
-
-	return Array.from(found)
-		.map((path) => path.slice(1))
-		.sort();
+	catch (error) {
+		return ['(round trip failed)'];
+	}
 }

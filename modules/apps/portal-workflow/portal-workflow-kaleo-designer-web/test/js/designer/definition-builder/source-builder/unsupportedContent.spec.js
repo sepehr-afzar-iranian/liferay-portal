@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import * as serializeUtil from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil';
 import findUnsupportedContent from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/unsupportedContent';
 
 const DEPENDENCIES = path.join(__dirname, '../../../../dependencies');
@@ -76,5 +77,58 @@ describe('findUnsupportedContent', () => {
 		expect(findUnsupportedContent('<workflow-definition>')).toEqual([
 			'(parse error)',
 		]);
+	});
+
+	it('reports a version that saving would truncate', () => {
+		const xml = read('single-approver-definition.xml').replace(
+			/<version>\d+<\/version>/,
+			'<version>1.5</version>'
+		);
+
+		expect(xml).toContain('<version>1.5</version>');
+		expect(findUnsupportedContent(xml)).toEqual(['version']);
+	});
+
+	// Guard: parseActions keeps per-action arrays aligned, so an action
+	// omitting an optional child must not shift values of the next one.
+
+	it('keeps action values aligned when the first action omits children', () => {
+		const action = (name, extra) =>
+			`<action><name>${name}</name>${extra}<script><![CDATA[x]]></script><script-language>groovy</script-language><execution-type>onEntry</execution-type></action>`;
+
+		const xml = `<?xml version="1.0"?>
+<workflow-definition xmlns="urn:liferay.com:liferay-workflow_7.3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:liferay.com:liferay-workflow_7.3.0 http://www.liferay.com/dtd/liferay-workflow-definition_7_3_0.xsd">
+	<name>Aligned</name>
+	<version>1</version>
+	<task>
+		<name>T</name>
+		<actions>${action('a', '')}${action(
+			'b',
+			'<description>d</description><priority>5</priority>'
+		)}</actions>
+		<assignments><user /></assignments>
+		<transitions>
+			<transition><name>done</name><target>end</target><default>true</default></transition>
+		</transitions>
+	</task>
+	<state><name>end</name></state>
+</workflow-definition>`;
+
+		expect(findUnsupportedContent(xml)).not.toContain('(parse error)');
+		expect(findUnsupportedContent(xml)).toEqual([]);
+	});
+
+	it('returns a failure entry when the round trip throws', () => {
+		const spy = jest
+			.spyOn(serializeUtil, 'serializeDefinition')
+			.mockImplementation(() => {
+				throw new Error('boom');
+			});
+
+		expect(
+			findUnsupportedContent(read('single-approver-definition.xml'))
+		).toEqual(['(round trip failed)']);
+
+		spy.mockRestore();
 	});
 });
