@@ -194,12 +194,17 @@ export default function DefinitionBuilder({
 	};
 
 	const submit = (action) => {
+		// Before setSubmitting, so that a throw does not disable Save for good.
+
+		const submittedContent =
+			unsupportedMode || sourceView ? sourceText : serialize();
+
 		// The page navigates away; a second click would post twice.
 
 		setSubmitting(true);
 
 		submitDefinition({
-			content: unsupportedMode || sourceView ? sourceText : serialize(),
+			content: submittedContent,
 			name,
 			portletNamespace,
 			translations: definitionTitleTranslations,

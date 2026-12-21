@@ -1,0 +1,689 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+import '@testing-library/jest-dom/extend-expect';
+import {cleanup, fireEvent} from '@testing-library/react';
+import fs from 'fs';
+import path from 'path';
+
+import canonical from '../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/canonicalXML';
+import * as serializeUtil from '../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil';
+import {
+	$,
+	click,
+	clickEdge,
+	clickNode,
+	connect,
+	drop,
+	editSource,
+	flush,
+	getAction,
+	getButton,
+	getDefinition,
+	getEdgeLabels,
+	getNodeLabels,
+	getNotification,
+	mockFetch,
+	mockNodeSize,
+	renderDesigner,
+	save,
+	texts,
+	type,
+} from '../../../utils/designer';
+
+const ROLES = {
+	10: {id: 10, name: 'Role A', roleType: 'regular'},
+	20: {id: 20, name: 'Role B', roleType: 'regular'},
+};
+
+const USERS = ['a', 'c'].map((name, index) => ({
+	alternateName: name,
+	emailAddress: `${name}@liferay.com`,
+	id: index + 1,
+	name: `User ${name}`,
+}));
+
+const NOT_FOUND = {status: 'NOT_FOUND'};
+
+const respond = (url) => {
+	const [, resource, id] = url.match(/\/v1\.0\/([\w-]+)(?:\/(\w+))?/) || [];
+
+	if (resource === 'roles') {
+		return id ? ROLES[id] || NOT_FOUND : {items: Object.values(ROLES)};
+	}
+
+	if (id) {
+		return USERS.find((user) => String(user.id) === id) || NOT_FOUND;
+	}
+
+	return {
+		items: USERS.filter(
+			({alternateName, emailAddress}) =>
+				url.includes(`emailAddress eq '${emailAddress}'`) ||
+				url.includes(`alternateName eq '${alternateName}'`)
+		),
+	};
+};
+
+const ASSIGNED = '<assignments><user /></assignments>';
+
+const roleId = (id) => `<roles><role><role-id>${id}</role-id></role></roles>`;
+
+const emails = (...names) =>
+	names
+		.map(
+			(name) =>
+				`<user><email-address>${name}@liferay.com</email-address></user>`
+		)
+		.join('');
+
+const notify = (...notifications) =>
+	getDefinition(
+		`<actions>${notifications
+			.map(getNotification)
+			.join('')}</actions>${ASSIGNED}`
+	);
+
+const timer = (content, blocking = '<blocking>true</blocking>') =>
+	getDefinition(`${ASSIGNED}<task-timers><task-timer>
+		<name>timer</name>
+		<delay><duration>1</duration><scale>day</scale></delay>
+		${blocking}
+		<timer-actions>${content}</timer-actions>
+	</task-timer></task-timers>`);
+
+const byId = (id) => Array.from(document.querySelectorAll(`#${id}`));
+
+const openNotifications = async (names) => {
+	await clickNode('Review');
+	await click(getButton(names));
+};
+
+describe('Editing in the diagram and saving should', () => {
+	const originalFetch = global.fetch;
+
+	beforeEach(() => mockFetch(respond));
+
+	afterEach(() => {
+		cleanup();
+		jest.restoreAllMocks();
+
+		global.fetch = originalFetch;
+	});
+
+	describe('for names (C2)', () => {
+		beforeEach(mockNodeSize);
+
+		it('post readable unique names for a new workflow', async () => {
+			await renderDesigner();
+
+			expect(getNodeLabels()).toEqual(['start', 'end']);
+
+			await drop('task', 900);
+			await drop('task', 1500);
+
+			expect(getNodeLabels()).toEqual([
+				'start',
+				'end',
+				'task-1',
+				'task-2',
+			]);
+
+			connect('start', 'task-1');
+			connect('task-1', 'end');
+			connect('task-1', 'task-2');
+
+			await flush();
+
+			expect(getEdgeLabels().sort()).toEqual([
+				'transition-1',
+				'transition-1',
+				'transition-2',
+			]);
+
+			const doc = await save();
+
+			expect(texts(doc, 'state > name, task > name')).toEqual([
+				'start',
+				'end',
+				'task-1',
+				'task-2',
+			]);
+			expect(texts(doc, 'state transition > name')).toEqual([
+				'transition-1',
+			]);
+			expect(texts(doc, 'task transition > name')).toEqual([
+				'transition-1',
+				'transition-2',
+			]);
+		});
+
+		it('skip names that the definition already uses', async () => {
+			await renderDesigner({
+				content: getDefinition(ASSIGNED)
+					.replace(/Review/g, 'task-1')
+					.replace('>done<', '>transition-1<'),
+			});
+
+			await drop('task', 1500);
+
+			expect(getNodeLabels()).toContain('task-2');
+
+			connect('task-1', 'task-2');
+
+			await flush();
+
+			expect(texts(await save(), 'task transition > name')).toEqual([
+				'transition-1',
+				'transition-2',
+			]);
+		});
+
+		it('offer no label, and show and post the name typed by the user', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			await clickNode('Review');
+
+			expect($('.sidebar').textContent).not.toContain('label');
+
+			await type($('#workflowDefinitionBaseNodeName'), 'Legal');
+
+			expect(getNodeLabels()).toContain('Legal');
+
+			await clickEdge('done');
+
+			expect($('.sidebar').textContent).not.toContain('label');
+
+			await type($('#transitionName'), 'approve');
+
+			expect(getEdgeLabels()).toContain('approve');
+
+			const doc = await save();
+
+			expect(texts(doc, 'task > name')).toEqual(['Legal']);
+			expect(texts(doc, 'state transition > target')).toEqual(['Legal']);
+			expect(texts(doc, 'task transition > name')).toEqual(['approve']);
+		});
+
+		it('block saving while a transition name is blank or taken', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			connect('begin', 'finish');
+
+			await flush();
+
+			await type($('#transitionName'), '');
+
+			expect(getButton('save')).toBeDisabled();
+
+			await type($('#transitionName'), 'go');
+
+			expect(getButton('save')).toBeDisabled();
+
+			await type($('#transitionName'), 'skip');
+
+			expect(getButton('save')).not.toBeDisabled();
+		});
+	});
+
+	it('write no placeholder description when a node is clicked (I8)', async () => {
+		await renderDesigner({content: getDefinition(ASSIGNED)});
+
+		await clickNode('Review');
+
+		expect($('#workflowDefinitionBaseNodeDescription')).toHaveValue('');
+
+		await clickNode('begin');
+
+		expect((await save()).querySelector('description')).toBeNull();
+	});
+
+	describe('for notifications', () => {
+		it('keep the recipients of the notifications that stay (C1)', async () => {
+			await renderDesigner({
+				content: notify(
+					{name: 'one', recipients: roleId(10)},
+					{name: 'two', recipients: roleId(20)},
+					{name: 'three', recipients: ''}
+				),
+			});
+
+			await openNotifications('one,two,three');
+
+			await click(document.querySelectorAll('.delete-button')[0]);
+
+			const doc = await save();
+
+			expect(texts(doc, 'notification > name')).toEqual(['two', 'three']);
+			expect(texts(doc, 'notification role-id')).toEqual(['20']);
+			expect(doc.querySelectorAll('recipients')).toHaveLength(1);
+		});
+
+		it('keep the types the designer does not list (I3)', async () => {
+			await renderDesigner({
+				content: notify(
+					{name: 'one', types: ['push-notification', 'email']},
+					{name: 'two', types: ['im']}
+				),
+			});
+
+			await openNotifications('one,two');
+
+			fireEvent.blur(byId('notificationName')[0]);
+
+			await type(byId('notificationName')[1], 'renamed');
+
+			const doc = await save();
+
+			expect(texts(doc, 'notification > name')).toEqual([
+				'one',
+				'renamed',
+			]);
+			expect(texts(doc, 'notification-type')).toEqual([
+				'push-notification',
+				'email',
+				'im',
+			]);
+		});
+
+		it('leave an unfinished one out, and keep its neighbours aligned (I4)', async () => {
+			await renderDesigner({
+				content: notify({name: 'one', recipients: roleId(10)}),
+			});
+
+			await openNotifications('one');
+
+			await click(getButton('new-notification'));
+			await click(getButton('new-notification'));
+
+			const [name, template] = ['notificationName', 'template'].map(
+				(id) => byId(id)[2]
+			);
+
+			await type(byId('notificationName')[0], 'edited');
+			await type(name, 'third');
+			await type(template, 'text');
+
+			const types = byId('notification-types')[2];
+
+			fireEvent.change(types, {target: {value: 'email'}});
+			fireEvent.keyDown(types, {key: 'Enter'});
+
+			await flush();
+
+			fireEvent.blur(types);
+
+			await flush();
+
+			const doc = await save();
+
+			expect(texts(doc, 'notification > name')).toEqual([
+				'edited',
+				'third',
+			]);
+			expect(texts(doc, 'notification role-id')).toEqual(['10']);
+			expect(doc.querySelectorAll('recipients > user')).toHaveLength(1);
+			expect(doc.documentElement.textContent).not.toMatch(
+				/undefined|null/
+			);
+		});
+
+		it('leave no empty <actions> when only an unfinished one stays (I4)', async () => {
+			await renderDesigner({content: notify({name: 'one'})});
+
+			await openNotifications('one');
+			await click(getButton('new-notification'));
+			await click(document.querySelectorAll('.delete-button')[0]);
+
+			expect((await save()).querySelector('actions')).toBeNull();
+		});
+
+		['user-id', 'screen-name', 'email-address'].forEach((property) => {
+			it(`notify the asset creator after a change from a user by ${property} (I6)`, async () => {
+				const value =
+					property === 'email-address'
+						? 'a@liferay.com'
+						: property === 'user-id'
+						? '1'
+						: 'a';
+
+				await renderDesigner({
+					content: notify({
+						name: 'one',
+						recipients: `<user><${property}>${value}</${property}></user>`,
+					}).replace(
+						'<recipients>',
+						'<recipients receptionType="cc">'
+					),
+				});
+
+				await openNotifications('one');
+
+				expect($('#recipient-type')).toHaveValue('user');
+
+				fireEvent.change($('#recipient-type'), {
+					target: {value: 'assetCreator'},
+				});
+
+				await flush();
+
+				const recipients = (await save()).querySelector('recipients');
+
+				expect(recipients.children).toHaveLength(1);
+				expect(recipients.children[0].tagName).toBe('user');
+				expect(recipients.children[0].children).toHaveLength(0);
+				expect(recipients.getAttribute('receptionType')).toBe('cc');
+			});
+		});
+
+		it('keep users that cannot be looked up (I7)', async () => {
+			await renderDesigner({
+				content: notify({
+					name: 'one',
+					recipients: emails('a', 'gone', 'c'),
+				}),
+			});
+
+			await openNotifications('one');
+
+			await click(document.querySelectorAll('.delete-button')[0]);
+
+			expect(texts(await save(), 'recipients email-address')).toEqual([
+				'gone@liferay.com',
+				'c@liferay.com',
+			]);
+		});
+
+		it('keep users stored by ID that cannot be looked up (I7)', async () => {
+			await renderDesigner({
+				content: notify({
+					name: 'one',
+					recipients:
+						'<user><user-id>1</user-id></user><user><user-id>99</user-id></user>',
+				}),
+			});
+
+			await openNotifications('one');
+
+			await click(document.querySelectorAll('.delete-button')[0]);
+
+			const doc = await save();
+
+			expect(texts(doc, 'recipients user-id')).toEqual(['99']);
+			expect(texts(doc, 'recipients email-address')).toEqual([]);
+		});
+
+		it('ask for as many users as are stored (I7)', async () => {
+			const fetchSpy = mockFetch(respond);
+
+			fetchSpy.mockClear();
+
+			await renderDesigner({
+				content: notify({
+					name: 'one',
+					recipients: emails('a', 'gone', 'c'),
+				}),
+			});
+
+			expect(fetchSpy.mock.calls[0][0]).toMatch(/&pageSize=3$/);
+		});
+	});
+
+	it('leave an unfinished action out (I4)', async () => {
+		await renderDesigner({
+			content: getDefinition(
+				`<actions>${getAction('one')}</actions>${ASSIGNED}`
+			),
+		});
+
+		await clickNode('Review');
+		await click(getButton('one'));
+		await click(getButton('new-action'));
+		await type(byId('name')[0], 'edited');
+
+		await click(getButton('back'));
+
+		expect(getButton('edited')).toBeTruthy();
+
+		const doc = await save();
+
+		expect(texts(doc, 'action > name')).toEqual(['edited']);
+		expect(doc.documentElement.textContent).not.toMatch(/undefined|null/);
+	});
+
+	it('keep Save usable when serializing fails (I4)', async () => {
+		await renderDesigner({content: getDefinition(ASSIGNED)});
+
+		const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+		const preventError = (event) => event.preventDefault();
+
+		window.addEventListener('error', preventError);
+
+		jest.spyOn(serializeUtil, 'serializeDefinition').mockImplementationOnce(
+			() => {
+				throw new Error('broken');
+			}
+		);
+
+		await click(getButton('save'));
+
+		window.removeEventListener('error', preventError);
+
+		error.mockRestore();
+
+		expect(getButton('save')).not.toBeDisabled();
+	});
+
+	describe('for timers', () => {
+		it('write no blocking when the definition has none (I5)', async () => {
+			await renderDesigner({
+				content: timer(
+					'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>',
+					''
+				),
+			});
+
+			await clickNode('begin');
+
+			expect(texts(await save(), 'blocking')).toEqual([]);
+		});
+
+		it('not turn a timer without blocking into a blocking one when it is edited (I5)', async () => {
+			await renderDesigner({
+				content: timer(
+					'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>',
+					''
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#timerName'), 'renamed');
+
+			const doc = await save();
+
+			expect(texts(doc, 'task-timer > name')).toEqual(['renamed']);
+			expect(texts(doc, 'blocking')).toEqual([]);
+		});
+
+		it('leave out a timer whose only action is unfinished (I4)', async () => {
+			await renderDesigner({
+				content: timer(
+					'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>'
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#action-type'), 'timerNotifications');
+
+			expect(texts(await save(), 'task-timer')).toEqual([]);
+		});
+
+		it('keep unlisted notification types and unknown recipients (I3, I7)', async () => {
+			await renderDesigner({
+				content: timer(`<timer-notification>
+					<name>n</name>
+					<template>t</template>
+					<template-language>text</template-language>
+					<notification-type>im</notification-type>
+					<recipients>${emails('a', 'gone')}</recipients>
+				</timer-notification>`),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#notificationName'), 'renamed');
+			await click(document.querySelectorAll('.delete-button')[0]);
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-notification > name')).toEqual([
+				'renamed',
+			]);
+			expect(texts(doc, 'notification-type')).toEqual(['im']);
+			expect(texts(doc, 'recipients email-address')).toEqual([
+				'gone@liferay.com',
+			]);
+		});
+
+		it('keep reassigned users that cannot be looked up (I7)', async () => {
+			await renderDesigner({
+				content: timer(
+					`<reassignments>${emails('a', 'gone')}</reassignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+
+			expect(texts(await save(), 'reassignments email-address')).toEqual([
+				'a@liferay.com',
+				'gone@liferay.com',
+			]);
+		});
+	});
+
+	describe('while or after a lookup (I1, I2)', () => {
+		const assign = (reference) =>
+			getDefinition(`<assignments>${reference}</assignments>`);
+
+		it('keep edits made before the reply arrives', async () => {
+			let reply;
+
+			mockFetch((url) =>
+				url.includes('/roles/')
+					? new Promise((resolve) => {
+							reply = resolve;
+					  })
+					: respond(url)
+			);
+
+			await renderDesigner({content: assign(roleId(10))});
+
+			await clickNode('begin');
+			await type($('#workflowDefinitionBaseNodeDescription'), 'edited');
+
+			reply(ROLES[10]);
+
+			await flush();
+
+			expect(texts(await save(), 'state > description')).toEqual([
+				'edited',
+			]);
+
+			await clickNode('Review');
+
+			expect($('.sidebar').textContent).toContain('Role A');
+		});
+
+		it('ignore replies for content that was replaced', async () => {
+			const replies = [];
+
+			mockFetch((url) =>
+				url.includes('/roles/')
+					? new Promise((resolve) => replies.push(resolve))
+					: respond(url)
+			);
+
+			await renderDesigner({content: assign(roleId(10))});
+
+			await click(getButton('source-view'));
+
+			await editSource((xml) => xml.replace(/finish/g, 'finish2'));
+			await click(getButton('diagram-view'));
+
+			expect(getNodeLabels()).toContain('finish2');
+
+			replies[0](ROLES[10]);
+
+			await flush();
+
+			expect(getNodeLabels()).toContain('finish2');
+			expect(texts(await save(), 'state > name')).toEqual([
+				'begin',
+				'finish2',
+			]);
+		});
+
+		[
+			['pending', () => new Promise(() => {})],
+			['rejected', () => Promise.reject(new Error('offline'))],
+			['not found', () => NOT_FOUND],
+		].forEach(([state, lookup]) => {
+			[
+				['a role', roleId(10), '10'],
+				['a user by ID', '<user><user-id>5</user-id></user>', '5'],
+				['a user by email address', emails('gone'), 'gone@liferay.com'],
+				[
+					'a user by screen name',
+					'<user><screen-name>gone</screen-name></user>',
+					'gone',
+				],
+			].forEach(([name, reference, shown]) => {
+				it(`open ${name} whose lookup is ${state}, and post it unchanged`, async () => {
+					mockFetch(lookup);
+
+					await renderDesigner({content: assign(reference)});
+
+					await clickNode('Review');
+
+					expect($('.current-node-data-area').textContent).toContain(
+						shown
+					);
+
+					await click($('.current-node-data-area button'));
+
+					expect(getButton('save')).toBeTruthy();
+
+					expect(texts(await save(), 'assignments')).toEqual([shown]);
+				});
+			});
+		});
+	});
+
+	it('post stock definitions unchanged after every node was clicked', async () => {
+		const content = fs.readFileSync(
+			path.join(
+				__dirname,
+				'../../../dependencies/single-approver-definition.xml'
+			),
+			'utf8'
+		);
+
+		await renderDesigner({content});
+
+		for (const name of getNodeLabels()) {
+			await clickNode(name);
+		}
+
+		const doc = await save();
+
+		expect(canonical(new XMLSerializer().serializeToString(doc))).toEqual(
+			canonical(content)
+		);
+	});
+});

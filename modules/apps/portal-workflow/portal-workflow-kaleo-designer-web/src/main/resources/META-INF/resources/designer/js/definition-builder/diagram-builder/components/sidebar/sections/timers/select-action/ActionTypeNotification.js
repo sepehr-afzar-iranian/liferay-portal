@@ -6,7 +6,13 @@
 import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
-import {getRecipientType} from '../../notifications/utils';
+import {toUserReference} from '../../../../../util/lookup';
+import {
+	getNotificationTypes,
+	getRecipientType,
+	hasUnlistedNotificationTypes,
+	replaceRecipient,
+} from '../../notifications/utils';
 import BaseNotificationsInfo from '../../shared-components/BaseNotificationsInfo';
 
 const ActionTypeNotification = ({
@@ -109,16 +115,19 @@ const ActionTypeNotification = ({
 
 			updatedSections[actionSectionsIndex] = {
 				...prevSections[actionSectionsIndex],
-				recipients: {
-					assignmentType: ['roleId'],
-					roleId: role.id,
-					roleType: role.roleType,
-					sectionsData: {
-						id: role.id,
-						name: role.name,
+				recipients: replaceRecipient(
+					prevSections[actionSectionsIndex].recipients,
+					{
+						assignmentType: ['roleId'],
+						roleId: role.id,
 						roleType: role.roleType,
-					},
-				},
+						sectionsData: {
+							id: role.id,
+							name: role.name,
+							roleType: role.roleType,
+						},
+					}
+				),
 			};
 
 			return updatedSections;
@@ -131,12 +140,15 @@ const ActionTypeNotification = ({
 
 			updatedSections[actionSectionsIndex] = {
 				...prevSections[actionSectionsIndex],
-				recipients: {
-					assignmentType: ['roleType'],
-					autoCreate: values.map(({autoCreate}) => autoCreate),
-					roleName: values.map(({roleName}) => roleName),
-					roleType: values.map(({roleType}) => roleType),
-				},
+				recipients: replaceRecipient(
+					prevSections[actionSectionsIndex].recipients,
+					{
+						assignmentType: ['roleType'],
+						autoCreate: values.map(({autoCreate}) => autoCreate),
+						roleName: values.map(({roleName}) => roleName),
+						roleType: values.map(({roleType}) => roleType),
+					}
+				),
 			};
 
 			return updatedSections;
@@ -177,22 +189,14 @@ const ActionTypeNotification = ({
 	};
 
 	const updateNotificationType = () => {
-		const notificationTypes = [];
-
-		if (notificationTypeEmail) {
-			notificationTypes.push({notificationType: 'email'});
-		}
-
-		if (notificationTypeUserNotification) {
-			notificationTypes.push({
-				notificationType: 'user-notification',
-			});
-		}
-
 		updateNotificationInfo({
 			description: notificationDescription,
 			name: notificationName,
-			notificationTypes,
+			notificationTypes: getNotificationTypes(
+				actionData?.notificationTypes,
+				notificationTypeEmail,
+				notificationTypeUserNotification
+			),
 			template,
 			templateLanguage,
 		});
@@ -204,11 +208,10 @@ const ActionTypeNotification = ({
 
 			updatedSections[actionSectionsIndex] = {
 				...prevSections[actionSectionsIndex],
-				recipients: {
-					assignmentType: ['user'],
-					emailAddress: values.map(({emailAddress}) => emailAddress),
-					sectionsData: values.map((values) => values),
-				},
+				recipients: replaceRecipient(
+					prevSections[actionSectionsIndex].recipients,
+					toUserReference(values)
+				),
 			};
 
 			return updatedSections;
@@ -245,7 +248,10 @@ const ActionTypeNotification = ({
 
 			updatedSections[actionSectionsIndex] = {
 				...prevSections[actionSectionsIndex],
-				recipients,
+				recipients: replaceRecipient(
+					prevSections[actionSectionsIndex].recipients,
+					recipients
+				),
 			};
 
 			return updatedSections;
@@ -319,6 +325,9 @@ const ActionTypeNotification = ({
 					return updatedSections;
 				})
 			}
+			hasUnlistedNotificationTypes={hasUnlistedNotificationTypes(
+				actionData?.notificationTypes
+			)}
 			identifier={identifier}
 			internalSections={internalSections}
 			items={items}

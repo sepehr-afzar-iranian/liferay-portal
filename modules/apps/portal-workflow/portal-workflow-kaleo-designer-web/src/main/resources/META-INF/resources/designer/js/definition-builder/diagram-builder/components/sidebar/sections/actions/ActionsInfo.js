@@ -81,9 +81,7 @@ const ActionsInfo = ({
 				(prevSection) => prevSection.identifier !== identifier
 			);
 
-			if (name && executionType) {
-				updateSelectedItem(newSections);
-			}
+			updateSelectedItem(newSections);
 
 			return newSections;
 		});
@@ -111,7 +109,10 @@ const ActionsInfo = ({
 			...previousItem,
 			data: {
 				...previousItem.data,
-				actions: {
+
+				// Unfinished sections have no name yet; the serializer skips them.
+
+				actions: values.some(({name}) => name !== undefined) && {
 					description: values.map(({description}) => description),
 					executionType: values.map(
 						({executionType}) => executionType
@@ -122,7 +123,6 @@ const ActionsInfo = ({
 					scriptLanguage: values.map(
 						({scriptLanguage}) => scriptLanguage
 					),
-					sectionsData: values.map((values) => values),
 				},
 			},
 		}));

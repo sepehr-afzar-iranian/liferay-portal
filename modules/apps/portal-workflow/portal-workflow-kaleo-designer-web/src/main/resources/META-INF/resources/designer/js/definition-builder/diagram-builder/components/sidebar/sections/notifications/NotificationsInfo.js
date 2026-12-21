@@ -7,9 +7,15 @@ import PropTypes from 'prop-types';
 import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
+import {toUserReference} from '../../../../util/lookup';
 import SidebarPanel from '../../SidebarPanel';
 import BaseNotificationsInfo from '../shared-components/BaseNotificationsInfo';
-import {getRecipientType} from './utils';
+import {
+	getNotificationTypes,
+	getRecipientType,
+	hasUnlistedNotificationTypes,
+	replaceRecipient,
+} from './utils';
 
 let executionTypeOptions = [
 	{
@@ -132,20 +138,36 @@ const NotificationsInfo = ({
 				(prevSection) => prevSection.identifier !== identifier
 			);
 
-			updateSelectedItem(newSections);
+			updateSelectedItem(newSections, notificationIndex);
 
 			return newSections;
 		});
 	};
 
-	const roleRecipientUpdateSelectedItem = (role) => {
+	const updateRecipient = (getRecipient) => {
 		setSelectedItem((previousItem) => {
-			const newRecipients = [
-				...previousItem.data.notifications.recipients,
+			const recipients = [...previousItem.data.notifications.recipients];
+
+			recipients[notificationIndex] = [
+				getRecipient(recipients[notificationIndex]?.[0]),
 			];
 
-			newRecipients[notificationIndex][0] = {
-				...newRecipients[notificationIndex][0],
+			return {
+				...previousItem,
+				data: {
+					...previousItem.data,
+					notifications: {
+						...previousItem.data.notifications,
+						recipients,
+					},
+				},
+			};
+		});
+	};
+
+	const roleRecipientUpdateSelectedItem = (role) => {
+		updateRecipient((recipient) =>
+			replaceRecipient(recipient, {
 				assignmentType: ['roleId'],
 				roleId: role.id,
 				roleType: role.roleType,
@@ -154,154 +176,84 @@ const NotificationsInfo = ({
 					name: role.name,
 					roleType: role.roleType,
 				},
-			};
-
-			return {
-				...previousItem,
-				data: {
-					...previousItem.data,
-					notifications: {
-						...previousItem.data.notifications,
-						recipients: newRecipients,
-					},
-				},
-			};
-		});
+			})
+		);
 	};
 
 	const roleTypeRecipientUpdateSelectedItem = (values) => {
-		setSelectedItem((previousItem) => {
-			const newRecipients = [
-				...previousItem.data.notifications.recipients,
-			];
-
-			newRecipients[notificationIndex][0] = {
-				...newRecipients[notificationIndex][0],
+		updateRecipient((recipient) =>
+			replaceRecipient(recipient, {
 				assignmentType: ['roleType'],
 				autoCreate: values.map(({autoCreate}) => autoCreate),
 				roleName: values.map(({roleName}) => roleName),
 				roleType: values.map(({roleType}) => roleType),
-			};
-
-			return {
-				...previousItem,
-				data: {
-					...previousItem.data,
-					notifications: {
-						...previousItem.data.notifications,
-						recipients: newRecipients,
-					},
-				},
-			};
-		});
+			})
+		);
 	};
 
 	const scriptedRecipientUpdateSelectedItem = ({target}) => {
-		setSelectedItem((previousItem) => {
-			const newRecipients = [
-				...previousItem.data.notifications.recipients,
-			];
-
-			newRecipients[notificationIndex][0] = {
-				...newRecipients[notificationIndex][0],
-				assignmentType: ['scriptedRecipient'],
-				script: [target.value],
-			};
-
-			return {
-				...previousItem,
-				data: {
-					...previousItem.data,
-					notifications: {
-						...previousItem.data.notifications,
-						recipients: newRecipients,
-					},
-				},
-			};
-		});
+		updateRecipient((recipient) => ({
+			...recipient,
+			assignmentType: ['scriptedRecipient'],
+			script: [target.value],
+		}));
 	};
 
+	const notificationTypes =
+		selectedItem.data.notifications?.notificationTypes?.[notificationIndex];
+
 	const updateNotificationType = () => {
-		const notificationTypes = [];
-
-		if (notificationTypeEmail) {
-			notificationTypes.push({notificationType: 'email'});
-		}
-
-		if (notificationTypeUserNotification) {
-			notificationTypes.push({
-				notificationType: 'user-notification',
-			});
-		}
-
 		updateNotificationInfo({
 			description: notificationDescription,
 			executionType,
 			name: notificationName,
-			notificationTypes,
+			notificationTypes: getNotificationTypes(
+				notificationTypes,
+				notificationTypeEmail,
+				notificationTypeUserNotification
+			),
 			template,
 			templateLanguage,
 		});
 	};
 
-	const updateSelectedItem = (values) => {
-		const initialValues = {
-			descriptionValues: [],
-			executionTypeValues: [],
-			nameValues: [],
-			notificationTypesValues: [],
-			templateLanguageValues: [],
-			templateValues: [],
-		};
+	const updateSelectedItem = (values, deletedIndex) => {
+		setSelectedItem((previousItem) => {
+			const recipients = (
+				previousItem.data.notifications?.recipients || []
+			).filter((_, index) => index !== deletedIndex);
 
-		values.map(
-			({
-				description,
-				executionType,
-				name,
-				notificationTypes,
-				template,
-				templateLanguage,
-			}) => {
-				initialValues.descriptionValues.push(
-					description ? description : ''
-				);
-				initialValues.executionTypeValues.push(
-					executionType ? executionType : null
-				);
-				initialValues.nameValues.push(name ? name : '');
-				initialValues.notificationTypesValues.push(
-					notificationTypes ? notificationTypes : null
-				);
-				initialValues.templateLanguageValues.push(
-					templateLanguage ? templateLanguage : null
-				);
-				initialValues.templateValues.push(template ?? null);
-			}
-		);
-		setSelectedItem((previousItem) => ({
-			...previousItem,
-			data: {
-				...previousItem.data,
-				notifications: {
-					description: initialValues.descriptionValues,
-					executionType: initialValues.executionTypeValues,
-					name: initialValues.nameValues,
-					notificationTypes: initialValues.notificationTypesValues,
-					recipients: !previousItem.data.notifications?.recipients
-						? [
-								[
-									{
-										assignmentType: ['user'],
-									},
-								],
-						  ]
-						: [...previousItem.data.notifications.recipients],
-					template: initialValues.templateValues,
-					templateLanguage: initialValues.templateLanguageValues,
-				},
-			},
-		}));
+			// Unfinished sections have no name yet; they keep their place, so
+			// that the recipients line up, and the serializer skips them.
+
+			const notifications = values.some(({name}) => name !== undefined)
+				? {
+						description: values.map(({description}) => description),
+						executionType: values.map(
+							({executionType}) => executionType
+						),
+						name: values.map(({name}) => name),
+						notificationTypes: values.map(
+							({notificationTypes}) => notificationTypes
+						),
+						recipients: values.map(
+							(_, index) =>
+								recipients[index] || [
+									{assignmentType: ['user']},
+								]
+						),
+						template: values.map(({template}) => template),
+						templateLanguage: values.map(
+							({templateLanguage}) => templateLanguage
+						),
+				  }
+				: null;
+
+			return {
+				...previousItem,
+				data: {...previousItem.data, notifications},
+			};
+		});
 	};
 
 	const updateNotificationInfo = (item) => {
@@ -320,29 +272,9 @@ const NotificationsInfo = ({
 	};
 
 	const userRecipientUpdateSelectedItem = (values) => {
-		setSelectedItem((previousItem) => {
-			const newRecipients = [
-				...previousItem.data.notifications.recipients,
-			];
-
-			newRecipients[notificationIndex][0] = {
-				...newRecipients[notificationIndex][0],
-				assignmentType: ['user'],
-				emailAddress: values.map(({emailAddress}) => emailAddress),
-				sectionsData: values.map((values) => values),
-			};
-
-			return {
-				...previousItem,
-				data: {
-					...previousItem.data,
-					notifications: {
-						...previousItem.data.notifications,
-						recipients: newRecipients,
-					},
-				},
-			};
-		});
+		updateRecipient((recipient) =>
+			replaceRecipient(recipient, toUserReference(values))
+		);
 	};
 
 	if (selectedItem.type === 'task') {
@@ -384,52 +316,24 @@ const NotificationsInfo = ({
 		}
 
 		if (selectedItem.data.notifications) {
-			setSelectedItem((previousItem) => {
-				const recipientDetails = {};
-
+			updateRecipient((recipient) => {
 				if (recipientType === 'assetCreator') {
-					recipientDetails.assignmentType = ['user'];
-
-					if (
-						selectedItem.data.notifications.recipients[
-							notificationIndex
-						]?.[0]
-					) {
-						delete selectedItem.data.notifications?.recipients?.[
-							notificationIndex
-						][0].emailAddress;
-					}
+					return replaceRecipient(recipient, {
+						assignmentType: ['user'],
+					});
 				}
 				else if (recipientType === 'taskAssignees') {
-					recipientDetails.assignmentType = ['taskAssignees'];
+					return replaceRecipient(recipient, {
+						assignmentType: ['taskAssignees'],
+					});
 				}
 
-				if (
-					previousItem.data.notifications.recipients[
-						notificationIndex
-					]?.[0]
-				) {
-					previousItem.data.notifications.recipients[
-						notificationIndex
-					][0] = {
-						...previousItem.data.notifications.recipients[
-							notificationIndex
-						][0],
-						...recipientDetails,
-					};
-				}
-				else {
-					previousItem.data.notifications.recipients[
-						notificationIndex
-					] = [recipientDetails];
-				}
-
-				return {...previousItem};
+				return recipient || {};
 			});
 		}
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [notificationIndex, recipientType, setSelectedItem]);
+	}, [recipientType]);
 
 	useEffect(() => {
 		if (!selectedItem) {
@@ -484,19 +388,14 @@ const NotificationsInfo = ({
 				executionType={executionType}
 				executionTypeOptions={executionTypeOptions}
 				handleClickCapture={(scriptLanguage) =>
-					setSelectedItem((previousItem) => {
-						previousItem.data.notifications.recipients[
-							notificationIndex
-						][0] = {
-							...previousItem.data.notifications.recipients[
-								notificationIndex
-							][0],
-							scriptLanguage: [scriptLanguage],
-						};
-
-						return {...previousItem};
-					})
+					updateRecipient((recipient) => ({
+						...recipient,
+						scriptLanguage: [scriptLanguage],
+					}))
 				}
+				hasUnlistedNotificationTypes={hasUnlistedNotificationTypes(
+					notificationTypes
+				)}
 				identifier={identifier}
 				internalSections={internalSections}
 				items={items}

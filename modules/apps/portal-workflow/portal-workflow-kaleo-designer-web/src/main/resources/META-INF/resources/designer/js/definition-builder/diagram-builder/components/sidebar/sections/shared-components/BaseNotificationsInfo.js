@@ -45,6 +45,7 @@ const BaseNotificationsInfo = ({
 	executionType,
 	executionTypeOptions,
 	handleClickCapture,
+	hasUnlistedNotificationTypes,
 	identifier,
 	internalSections,
 	items,
@@ -303,7 +304,8 @@ const BaseNotificationsInfo = ({
 						notificationName.trim() === '' ||
 						template.trim() === '' ||
 						(!notificationTypeEmail &&
-							!notificationTypeUserNotification)
+							!notificationTypeUserNotification &&
+							!hasUnlistedNotificationTypes)
 					}
 					id="recipient-type"
 					onChange={({target}) => {
@@ -364,7 +366,8 @@ const BaseNotificationsInfo = ({
 							notificationName.trim() === '' ||
 							template.trim() === '' ||
 							(!notificationTypeEmail &&
-								!notificationTypeUserNotification)
+								!notificationTypeUserNotification &&
+								!hasUnlistedNotificationTypes)
 						}
 						displayType="secondary"
 						onClick={() =>
@@ -404,6 +407,7 @@ BaseNotificationsInfo.propTypes = {
 	executionType: PropTypes.string,
 	executionTypeOptions: PropTypes.array,
 	handleClickCapture: PropTypes.func,
+	hasUnlistedNotificationTypes: PropTypes.bool,
 	identifier: PropTypes.string,
 	internalSections: PropTypes.array,
 	items: PropTypes.array,

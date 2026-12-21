@@ -7,6 +7,7 @@ import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DEFAULT_LANGUAGE} from '../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
+import {toUserReference} from '../../../../util/lookup';
 import Timer from './Timer';
 
 const Timers = ({setContentName, setErrors}) => {
@@ -30,16 +31,25 @@ const Timers = ({setContentName, setErrors}) => {
 			(section) =>
 				section.duration &&
 				section.durationScale &&
-				section.timerActions
+				section.timerActions?.some(
+					({actionType, name}) =>
+						actionType === 'reassignments' || name !== undefined
+				)
 		);
 		let taskTimers;
 		if (serializableSections.length !== 0) {
 			taskTimers = {
-				blocking: serializableSections.map(
-					({blocking, recurrence, recurrenceScale}) =>
-						blocking ??
-						(recurrence && recurrenceScale ? 'false' : 'true')
-				),
+				blocking: serializableSections.map((section) => {
+					// A stored timer without <blocking> stays without it.
+
+					if ('blocking' in section) {
+						return section.blocking;
+					}
+
+					return section.recurrence && section.recurrenceScale
+						? 'false'
+						: 'true';
+				}),
 				delay: serializableSections.map(
 					({
 						duration,
@@ -111,33 +121,14 @@ const Timers = ({setContentName, setErrors}) => {
 						}
 						else if (
 							reassignments.assignmentType[0] === 'user' &&
-							Object.keys(filteredTimerActions[0]).includes(
-								'sectionData'
-							)
+							filteredTimerActions[0].sectionData
 						) {
-							const {sectionData} = filteredTimerActions[0];
-
-							if (
-								sectionData.every(
-									({emailAddress}) => emailAddress
+							Object.assign(
+								reassignments,
+								toUserReference(
+									filteredTimerActions[0].sectionData
 								)
-							) {
-								reassignments.emailAddress = sectionData.map(
-									({emailAddress}) => emailAddress
-								);
-							}
-							else if (
-								sectionData.every(({screenName}) => screenName)
-							) {
-								reassignments.screenName = sectionData.map(
-									({screenName}) => screenName
-								);
-							}
-							else {
-								reassignments.userId = sectionData.map(
-									({userId}) => userId
-								);
-							}
+							);
 						}
 						else if (
 							reassignments.assignmentType[0] === 'roleType' &&
@@ -193,8 +184,9 @@ const Timers = ({setContentName, setErrors}) => {
 				timerNotifications: serializableSections.map(
 					({timerActions}) => {
 						const filteredTimerActions = timerActions.filter(
-							({actionType}) =>
-								actionType === 'timerNotifications'
+							({actionType, name}) =>
+								actionType === 'timerNotifications' &&
+								name !== undefined
 						);
 
 						if (filteredTimerActions.length) {

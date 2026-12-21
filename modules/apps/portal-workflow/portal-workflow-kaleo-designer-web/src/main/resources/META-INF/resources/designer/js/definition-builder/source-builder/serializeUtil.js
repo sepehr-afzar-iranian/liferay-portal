@@ -81,6 +81,10 @@ function appendXMLActions(
 		const xmlAction = XMLUtil.createObj(actionNodeName || 'action');
 
 		actions.name.forEach((item, index) => {
+			if (item === undefined) {
+				return;
+			}
+
 			buffer.push(
 				xmlAction.open,
 				createTagWithEscapedContent('name', item)
@@ -391,6 +395,10 @@ function appendXMLNotifications(buffer, notifications, nodeName) {
 		const xmlNotification = XMLUtil.createObj(nodeName || 'notification');
 
 		notifications.name.forEach((item, index) => {
+			if (item === undefined) {
+				return;
+			}
+
 			buffer.push(
 				xmlNotification.open,
 				createTagWithEscapedContent('name', item)
@@ -447,7 +455,7 @@ function appendXMLNotifications(buffer, notifications, nodeName) {
 				appendXMLRecipients(buffer, currentRecipients[index]);
 			}
 
-			if (executionType) {
+			if (isValidValue(executionType, index)) {
 				buffer.push(
 					createTagWithEscapedContent(
 						'executionType',
@@ -525,14 +533,12 @@ function appendXMLTaskTimers(buffer, taskTimers) {
 				buffer.push(xmlRecurrence.close);
 			}
 
-			if (blocking && blocking[index] !== '') {
+			if (isValidValue(blocking, index)) {
 				buffer.push(
-					createTagWithEscapedContent('blocking', blocking[index])
-				);
-			}
-			else {
-				buffer.push(
-					createTagWithEscapedContent('blocking', String(false))
+					createTagWithEscapedContent(
+						'blocking',
+						blocking[index] || String(false)
+					)
 				);
 			}
 

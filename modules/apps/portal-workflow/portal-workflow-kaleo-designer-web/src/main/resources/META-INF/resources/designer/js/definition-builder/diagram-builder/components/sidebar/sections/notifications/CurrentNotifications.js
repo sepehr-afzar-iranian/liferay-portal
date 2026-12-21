@@ -23,7 +23,7 @@ const CurrentNotifications = ({notifications, setContentName}) => {
 	};
 
 	const getNotificationsDetails = () => {
-		return [`${notifications['name']}`];
+		return [notifications.name.filter((name) => name !== undefined).join()];
 	};
 
 	return (

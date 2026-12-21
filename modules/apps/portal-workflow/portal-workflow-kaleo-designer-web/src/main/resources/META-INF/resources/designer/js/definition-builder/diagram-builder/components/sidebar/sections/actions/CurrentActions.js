@@ -23,7 +23,7 @@ const CurrentActions = ({actions, setContentName}) => {
 	};
 
 	const getActionsDetails = () => {
-		return [`${actions['name']}`];
+		return [actions.name.filter((name) => name !== undefined).join()];
 	};
 
 	return (

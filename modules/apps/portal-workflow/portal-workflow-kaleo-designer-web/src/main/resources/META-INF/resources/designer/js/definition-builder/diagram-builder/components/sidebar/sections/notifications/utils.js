@@ -10,6 +10,7 @@ const getRecipientType = (assignments) => {
 
 	return assignments.assignmentType?.[0] === 'user' &&
 		!Object.keys(assignments).includes('emailAddress') &&
+		!Object.keys(assignments).includes('screenName') &&
 		!Object.keys(assignments).includes('userId')
 		? 'assetCreator'
 		: assignments.assignmentType?.[0] === 'roleId'
@@ -17,4 +18,46 @@ const getRecipientType = (assignments) => {
 		: assignments.assignmentType?.[0];
 };
 
-export {getRecipientType};
+const LISTED_NOTIFICATION_TYPES = ['email', 'user-notification'];
+
+const hasUnlistedNotificationTypes = (notificationTypes) =>
+	(notificationTypes || []).some(
+		({notificationType}) =>
+			!LISTED_NOTIFICATION_TYPES.includes(notificationType)
+	);
+
+// The schema has more types than the designer lists; keep those as they are.
+
+const getNotificationTypes = (previousTypes, email, userNotification) => {
+	const previous = (previousTypes || []).map(
+		({notificationType}) => notificationType
+	);
+	const selected = LISTED_NOTIFICATION_TYPES.filter(
+		(type, index) => [email, userNotification][index]
+	);
+
+	return previous
+		.filter(
+			(type) =>
+				!LISTED_NOTIFICATION_TYPES.includes(type) ||
+				selected.includes(type)
+		)
+		.concat(selected.filter((type) => !previous.includes(type)))
+		.map((notificationType) => ({notificationType}));
+};
+
+// Replaces who is notified, but not how (receptionType: to, cc or bcc).
+
+const replaceRecipient = (previousRecipient, recipient) => ({
+	...(previousRecipient?.receptionType && {
+		receptionType: previousRecipient.receptionType,
+	}),
+	...recipient,
+});
+
+export {
+	getNotificationTypes,
+	getRecipientType,
+	hasUnlistedNotificationTypes,
+	replaceRecipient,
+};
