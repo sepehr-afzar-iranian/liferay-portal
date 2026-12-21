@@ -29,6 +29,9 @@ import submitDefinition from './util/submitDefinition';
  *   Save is hidden. Default false.
  * - canPublish: boolean. Show Publish/Update. Default true.
  * - content: string. The stored definition XML; '' for a new workflow.
+ * - defaultLanguageId: string. The title's own default locale (from the title
+ *   XML); only picks which translation shows as the title placeholder. ''
+ *   for a new workflow.
  * - displayNames: string[]. Display names matching `languageIds`.
  * - languageIds: string[]. Locales offered for the title. Default
  *   [defaultLanguageId].
@@ -60,6 +63,7 @@ export default function DefinitionBuilder({
 	active = false,
 	canPublish = true,
 	content = '',
+	defaultLanguageId: titleLanguageId = '',
 	displayNames,
 	languageIds = [defaultLanguageId],
 	name = '',
@@ -208,6 +212,7 @@ export default function DefinitionBuilder({
 						active={active}
 						canPublish={canPublish}
 						displayNames={displayNames}
+						titleLanguageId={titleLanguageId}
 						languageIds={languageIds}
 						onSubmit={submit}
 						onToggleView={sourceView ? showDiagram : showSource}
@@ -273,6 +278,7 @@ DefinitionBuilder.propTypes = {
 	active: PropTypes.bool,
 	canPublish: PropTypes.bool,
 	content: PropTypes.string,
+	defaultLanguageId: PropTypes.string,
 	displayNames: PropTypes.arrayOf(PropTypes.string),
 	languageIds: PropTypes.arrayOf(PropTypes.string),
 	name: PropTypes.string,

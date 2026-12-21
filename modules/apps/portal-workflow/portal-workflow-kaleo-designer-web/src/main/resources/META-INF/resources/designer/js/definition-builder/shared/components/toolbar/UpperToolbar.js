@@ -48,6 +48,7 @@ export default function UpperToolbar({
 	onToggleView = () => {},
 	readOnly = false,
 	submitting = false,
+	titleLanguageId = '',
 }) {
 	const {
 		blockingError,
@@ -67,6 +68,7 @@ export default function UpperToolbar({
 	// A title only in another language shows as the placeholder, not a copy.
 
 	const fallbackTitle =
+		definitionTitleTranslations?.[titleLanguageId] ||
 		definitionTitleTranslations?.[
 			Liferay.ThemeDisplay.getDefaultLanguageId?.()
 		] ||
@@ -185,4 +187,5 @@ UpperToolbar.propTypes = {
 	onToggleView: PropTypes.func,
 	readOnly: PropTypes.bool,
 	submitting: PropTypes.bool,
+	titleLanguageId: PropTypes.string,
 };

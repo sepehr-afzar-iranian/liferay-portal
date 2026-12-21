@@ -26,4 +26,24 @@ describe('title placeholder', () => {
 		expect(input.value).toBe('');
 		expect(input.placeholder).toBe('Aprobador');
 	});
+
+	it('prefers the title default language over other translations', () => {
+		render(
+			<DefinitionBuilder
+				defaultLanguageId="en_US"
+				displayNames={['Swedish', 'English', 'Spanish']}
+				languageIds={['sv_SE', 'en_US', 'es_ES']}
+				translations={{
+					sv_SE: 'Enskild godkännare',
+					en_US: 'Single Approver',
+				}}
+			/>
+		);
+
+		// Swedish comes first, so "any translation" alone would pick it.
+
+		expect(document.getElementById('definition-title').placeholder).toBe(
+			'Single Approver'
+		);
+	});
 });

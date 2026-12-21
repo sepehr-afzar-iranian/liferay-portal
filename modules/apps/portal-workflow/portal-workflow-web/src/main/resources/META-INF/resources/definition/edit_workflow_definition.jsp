@@ -51,6 +51,8 @@ if (workflowDefinition != null) {
 	}
 }
 
+String defaultTitleLanguageId = (workflowDefinition == null) ? "" : LocalizationUtil.getDefaultLanguageId(workflowDefinition.getTitle());
+
 String duplicateTitle = workflowDefinitionDisplayContext.getDuplicateTitle(workflowDefinition);
 
 portletDisplay.setShowBackIcon(true);
@@ -263,6 +265,8 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 									"canPublish", workflowDefinitionDisplayContext.canPublishWorkflowDefinition()
 								).put(
 									"content", content
+								).put(
+									"defaultLanguageId", defaultTitleLanguageId
 								).put(
 									"displayNames", displayNames
 								).put(
