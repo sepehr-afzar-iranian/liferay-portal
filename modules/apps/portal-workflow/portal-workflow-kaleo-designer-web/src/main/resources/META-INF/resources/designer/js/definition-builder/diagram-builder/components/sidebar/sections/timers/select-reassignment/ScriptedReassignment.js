@@ -5,7 +5,6 @@
 
 import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayLayout from '@clayui/layout';
-import ClayLink from '@clayui/link';
 import React, {useContext, useEffect, useState} from 'react';
 
 import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
@@ -56,15 +55,13 @@ const ScriptedReassignment = ({actionData, setContentName, timersIndex}) => {
 						className="current-node-data-row"
 						justify="between"
 					>
-						<ClayLink
-							button={false}
-							className="truncate-container"
-							displayType="secondary"
-							href="#"
+						<ClayButton
+							className="link-secondary text-decoration-underline truncate-container"
+							displayType="unstyled"
 							onClick={() => goToEditor(timersIndex)}
 						>
 							<span>{Liferay.Language.get('script')}</span>
-						</ClayLink>
+						</ClayButton>
 
 						<ClayButtonWithIcon
 							className="delete-button text-secondary trash-button"

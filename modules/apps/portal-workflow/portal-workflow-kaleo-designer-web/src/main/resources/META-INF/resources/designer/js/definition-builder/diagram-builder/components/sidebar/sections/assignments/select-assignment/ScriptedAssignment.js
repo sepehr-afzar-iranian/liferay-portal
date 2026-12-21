@@ -6,7 +6,6 @@
 import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import {ClaySelect} from '@clayui/form';
 import ClayLayout from '@clayui/layout';
-import ClayLink from '@clayui/link';
 import React, {useContext, useEffect, useState} from 'react';
 
 import {DEFAULT_LANGUAGE} from '../../../../../../source-builder/constants';
@@ -84,15 +83,13 @@ const ScriptedAssignment = ({setContentName}) => {
 						className="current-node-data-row"
 						justify="between"
 					>
-						<ClayLink
-							button={false}
-							className="truncate-container"
-							displayType="secondary"
-							href="#"
+						<ClayButton
+							className="link-secondary text-decoration-underline truncate-container"
+							displayType="unstyled"
 							onClick={goToEditor}
 						>
 							<span>{Liferay.Language.get('script')}</span>
-						</ClayLink>
+						</ClayButton>
 
 						<ClayButtonWithIcon
 							className="delete-button text-secondary trash-button"

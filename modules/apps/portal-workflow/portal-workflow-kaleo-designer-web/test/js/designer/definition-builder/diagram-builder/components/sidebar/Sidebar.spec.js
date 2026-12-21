@@ -187,6 +187,33 @@ describe('The Sidebar component should', () => {
 		expect(queryByText('timers')).not.toBeInTheDocument();
 	});
 
+	it('Open the current item from a button, since the portal SPA navigates on href="#" links', () => {
+		const {container, getByText} = render(
+			<MockDefinitionBuilderContext>
+				<MockDiagramBuilderContext
+					mockSelectedNode={{
+						data: {
+							actions: {name: ['action']},
+							assignments: {assignmentType: ['user']},
+							label: {[defaultLanguageId]: 'task node'},
+							notifications: {name: ['notification']},
+						},
+						id: 'node_0',
+						type: 'task',
+					}}
+				>
+					<Sidebar />
+				</MockDiagramBuilderContext>
+			</MockDefinitionBuilderContext>
+		);
+
+		expect(container.querySelector('a')).toBeNull();
+
+		fireEvent.click(getByText('asset-creator').closest('button'));
+
+		expect(getByText('select-assignment')).toBeInTheDocument();
+	});
+
 	it('Remove the selected node and its edges when the delete action is confirmed', async () => {
 		const mockElements = [
 			{

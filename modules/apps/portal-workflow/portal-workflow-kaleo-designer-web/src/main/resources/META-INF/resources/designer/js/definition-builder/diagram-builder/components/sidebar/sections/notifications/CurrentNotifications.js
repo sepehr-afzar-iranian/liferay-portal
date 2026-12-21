@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {ClayButtonWithIcon} from '@clayui/button';
+import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayLayout from '@clayui/layout';
-import ClayLink from '@clayui/link';
 import React, {useContext} from 'react';
 
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
@@ -30,17 +29,15 @@ const CurrentNotifications = ({notifications, setContentName}) => {
 	return (
 		<ClayLayout.ContentCol className="current-node-data-area" float>
 			<ClayLayout.Row className="current-node-data-row" justify="between">
-				<ClayLink
-					button={false}
-					className="truncate-container"
-					displayType="secondary"
-					href="#"
+				<ClayButton
+					className="link-secondary text-decoration-underline truncate-container"
+					displayType="unstyled"
 					onClick={() => setContentName('notifications')}
 				>
 					{getNotificationsDetails().map((name, index) => (
 						<span key={index}>{name}</span>
 					))}
-				</ClayLink>
+				</ClayButton>
 
 				<ClayButtonWithIcon
 					aria-label={Liferay.Language.get('delete-notifications')}

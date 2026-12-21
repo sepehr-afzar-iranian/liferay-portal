@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {ClayButtonWithIcon} from '@clayui/button';
+import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayLayout from '@clayui/layout';
-import ClayLink from '@clayui/link';
 import PropTypes from 'prop-types';
 import React, {useContext, useEffect, useState} from 'react';
 
@@ -81,11 +80,9 @@ const CurrentTimers = ({setContentName, taskTimers}) => {
 			key={section.identifier}
 		>
 			<ClayLayout.Row className="current-node-data-row" justify="between">
-				<ClayLink
-					button={false}
-					className="truncate-container"
-					displayType="secondary"
-					href="#"
+				<ClayButton
+					className="link-secondary text-decoration-underline truncate-container"
+					displayType="unstyled"
 					onClick={() => setContentName('timers')}
 				>
 					<span key={index}>
@@ -99,7 +96,7 @@ const CurrentTimers = ({setContentName, taskTimers}) => {
 							{getTimersDetails(section, 'recurrence')}
 						</span>
 					)}
-				</ClayLink>
+				</ClayButton>
 
 				<ClayButtonWithIcon
 					aria-label={Liferay.Language.get('delete-timers')}
