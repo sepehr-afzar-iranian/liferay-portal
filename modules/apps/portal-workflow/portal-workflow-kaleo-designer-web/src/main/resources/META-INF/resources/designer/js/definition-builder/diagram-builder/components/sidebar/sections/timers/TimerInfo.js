@@ -16,8 +16,8 @@ const TimerInfo = ({
 	timerIdentifier,
 	timersIndex,
 }) => {
-	const [timerDescription, setTimerDescription] = useState([description]);
-	const [timerName, setTimerName] = useState([name]);
+	const [timerDescription, setTimerDescription] = useState(description);
+	const [timerName, setTimerName] = useState(name);
 
 	useEffect(() => {
 		if (timerDescription !== undefined || timerName !== undefined) {
@@ -52,7 +52,7 @@ const TimerInfo = ({
 						onChange={({target}) => setTimerName(target.value)}
 						placeholder={Liferay.Language.get('my-task-timer')}
 						type="text"
-						value={timerName}
+						value={timerName ?? ''}
 					/>
 				</ClayForm.Group>
 
@@ -69,7 +69,7 @@ const TimerInfo = ({
 							setTimerDescription(target.value)
 						}
 						type="text"
-						value={timerDescription}
+						value={timerDescription ?? ''}
 					/>
 				</ClayForm.Group>
 			</SidebarPanel>

@@ -7,6 +7,8 @@ import {wait} from '@testing-library/react';
 import * as frontendJSWebModule from 'frontend-js-web';
 
 import populateAssignmentsData from '../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/util/populateAssignmentsData';
+import {xmlNamespace} from '../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/constants';
+import {serializeDefinition} from '../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil';
 import DeserializeUtil from '../../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/deserializeUtil';
 import {
 	foundUserAccounts,
@@ -32,7 +34,7 @@ describe('Populating the assignments of a task assigned to users', () => {
 
 		const setElements = jest.fn();
 
-		populateAssignmentsData(elements, setElements, jest.fn());
+		populateAssignmentsData(elements, setElements);
 
 		await wait(() => {
 			expect(setElements).toHaveBeenCalledTimes(1);
@@ -49,7 +51,7 @@ describe('Populating the assignments of a task assigned to users', () => {
 });
 
 describe('Populating the assignments of a task assigned to a role', () => {
-	it('Fetches the role by ID and keeps the ID, without any external reference code', async () => {
+	it('assignsRoleById: fetches the role by ID and keeps the ID, without any external reference code', async () => {
 		const fetchSpy = jest
 			.spyOn(frontendJSWebModule, 'fetch')
 			.mockImplementation((url) =>
@@ -70,7 +72,7 @@ describe('Populating the assignments of a task assigned to a role', () => {
 		const elements = deserializeUtil.getElements();
 		const setElements = jest.fn();
 
-		populateAssignmentsData(elements, setElements, jest.fn());
+		populateAssignmentsData(elements, setElements);
 
 		await wait(() => {
 			expect(setElements).toHaveBeenCalledTimes(1);
@@ -87,5 +89,62 @@ describe('Populating the assignments of a task assigned to a role', () => {
 		expect(JSON.stringify(assignments)).not.toContain('ExternalReference');
 
 		fetchSpy.mockRestore();
+	});
+});
+
+describe('Populating the assignments of a task whose user lookup fails', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	[
+		['userId', '<user><user-id>99</user-id></user>', ['99']],
+		[
+			'emailAddress',
+			'<user><email-address>nobody@liferay.com</email-address></user>',
+			['nobody@liferay.com'],
+		],
+		[
+			'screenName',
+			'<user><screen-name>nobody</screen-name></user>',
+			['nobody'],
+		],
+	].forEach(([property, userXML, expected]) => {
+		it(`Keeps the stored ${property} when no user is found`, async () => {
+			jest.spyOn(frontendJSWebModule, 'fetch').mockImplementation(() =>
+				Promise.resolve({
+					json: async () => ({items: [], status: 'NOT_FOUND'}),
+				})
+			);
+
+			const deserializeUtil = new DeserializeUtil(
+				getReviewTaskDefinitionWithReference(userXML)
+			);
+			const elements = deserializeUtil.getElements();
+			const setElements = jest.fn();
+
+			populateAssignmentsData(elements, setElements);
+
+			await wait(() => {
+				expect(setElements).toHaveBeenCalledTimes(1);
+			});
+
+			const {assignments} = elements.find(({id}) => id === 'Review').data;
+
+			expect(assignments[property].map(String)).toEqual(expected);
+
+			// The stored user is still serialized, not turned into asset creator.
+
+			expect(
+				serializeDefinition(
+					xmlNamespace,
+					deserializeUtil.getMetadata(),
+					elements.filter(({type}) => type !== 'transition'),
+					elements.filter(({type}) => type === 'transition')
+				)
+			).toContain(
+				userXML.replace(/^<user>/, '').replace(/<\/user>$/, '')
+			);
+		});
 	});
 });

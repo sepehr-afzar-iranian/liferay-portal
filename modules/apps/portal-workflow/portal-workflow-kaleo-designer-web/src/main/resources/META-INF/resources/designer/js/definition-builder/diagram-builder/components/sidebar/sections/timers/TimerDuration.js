@@ -31,14 +31,21 @@ const TimerDuration = ({
 			setTimerSections((previousSections) => {
 				const updatedSections = [...previousSections];
 
+				delete updatedSections[timersIndex].blocking;
 				delete updatedSections[timersIndex].recurrence;
 				delete updatedSections[timersIndex].recurrenceScale;
 
 				return updatedSections;
 			});
-		}
-		else {
+		} else {
 			setRecurrence(true);
+			setTimerSections((previousSections) => {
+				const updatedSections = [...previousSections];
+
+				delete updatedSections[timersIndex].blocking;
+
+				return updatedSections;
+			});
 		}
 	};
 

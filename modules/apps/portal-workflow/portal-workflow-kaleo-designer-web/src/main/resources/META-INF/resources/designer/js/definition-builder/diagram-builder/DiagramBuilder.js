@@ -50,7 +50,6 @@ export default function DiagramBuilder({content}) {
 	const {
 		elements,
 		selectedLanguageId,
-		setBlockingError,
 		setDefinitionDescription,
 		setDefinitionName,
 		setElements,
@@ -414,11 +413,7 @@ export default function DiagramBuilder({content}) {
 
 		// Resolve role/user names for assignments and notifications.
 
-		populateAssignmentsData(
-			loadedElements,
-			setElements,
-			setBlockingError || (() => {})
-		);
+		populateAssignmentsData(loadedElements, setElements);
 		populateNotificationsData(loadedElements, setElements);
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps

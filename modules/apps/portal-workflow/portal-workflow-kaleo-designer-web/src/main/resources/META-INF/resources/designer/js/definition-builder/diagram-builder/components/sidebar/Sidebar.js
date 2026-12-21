@@ -165,6 +165,7 @@ export default function Sidebar() {
 	};
 
 	useEffect(() => {
+		// Task 7 provides setBlockingError
 		setBlockingError?.(() => {
 			if (errors?.label === true || errors?.id?.empty === true) {
 				return {

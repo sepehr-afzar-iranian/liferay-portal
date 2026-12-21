@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DEFAULT_LANGUAGE} from '../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
@@ -15,7 +15,17 @@ const Timers = ({setContentName, setErrors}) => {
 		{identifier: `${Date.now()}-0`},
 	]);
 
+	const mounted = useRef(false);
+
 	useEffect(() => {
+		// Opening the sidebar must not rewrite the stored timers.
+
+		if (!mounted.current) {
+			mounted.current = true;
+
+			return;
+		}
+
 		const serializableSections = timerSections.filter(
 			(section) =>
 				section.duration &&
@@ -26,8 +36,9 @@ const Timers = ({setContentName, setErrors}) => {
 		if (serializableSections.length !== 0) {
 			taskTimers = {
 				blocking: serializableSections.map(
-					({recurrence, recurrenceScale}) =>
-						recurrence && recurrenceScale ? 'false' : 'true'
+					({blocking, recurrence, recurrenceScale}) =>
+						blocking ??
+						(recurrence && recurrenceScale ? 'false' : 'true')
 				),
 				delay: serializableSections.map(
 					({
@@ -70,8 +81,7 @@ const Timers = ({setContentName, setErrors}) => {
 							reassignments.resourceAction = filteredTimerActions.map(
 								({resourceAction}) => resourceAction
 							);
-						}
-						else if (
+						} else if (
 							reassignments.assignmentType[0] === 'roleId'
 						) {
 							reassignments.roleId = filteredTimerActions.map(
@@ -80,8 +90,7 @@ const Timers = ({setContentName, setErrors}) => {
 							reassignments.roleType = filteredTimerActions.map(
 								({roleType}) => roleType
 							)[0];
-						}
-						else if (
+						} else if (
 							reassignments.assignmentType[0] ===
 							'scriptedReassignment'
 						) {
@@ -97,8 +106,7 @@ const Timers = ({setContentName, setErrors}) => {
 									scriptLanguage || DEFAULT_LANGUAGE,
 								]
 							)[0];
-						}
-						else if (
+						} else if (
 							reassignments.assignmentType[0] === 'user' &&
 							Object.keys(filteredTimerActions[0]).includes(
 								'sectionData'
@@ -114,21 +122,18 @@ const Timers = ({setContentName, setErrors}) => {
 								reassignments.emailAddress = sectionData.map(
 									({emailAddress}) => emailAddress
 								);
-							}
-							else if (
+							} else if (
 								sectionData.every(({screenName}) => screenName)
 							) {
 								reassignments.screenName = sectionData.map(
 									({screenName}) => screenName
 								);
-							}
-							else {
+							} else {
 								reassignments.userId = sectionData.map(
 									({userId}) => userId
 								);
 							}
-						}
-						else if (
+						} else if (
 							reassignments.assignmentType[0] === 'roleType' &&
 							Object.keys(filteredTimerActions[0]).includes(
 								'sectionData'
@@ -213,8 +218,7 @@ const Timers = ({setContentName, setErrors}) => {
 					}
 				),
 			};
-		}
-		else {
+		} else {
 			taskTimers = null;
 		}
 		setSelectedItem((previousItem) => ({
@@ -260,23 +264,20 @@ const Timers = ({setContentName, setErrors}) => {
 					section.resourceAction = data.find(
 						(entry) => entry[0] === 'resourceAction'
 					)[1];
-				}
-				else if (section.assignmentType === 'roleId') {
+				} else if (section.assignmentType === 'roleId') {
 					section.roleId = data.find(
 						(entry) => entry[0] === 'roleId'
 					)[1];
 					section.roleType = data.find(
 						(entry) => entry[0] === 'roleType'
 					)?.[1];
-				}
-				else if (section.assignmentType === 'scriptedAssignment') {
+				} else if (section.assignmentType === 'scriptedAssignment') {
 					section.assignmentType = 'scriptedReassignment';
 
 					section.script = data.find(
 						(entry) => entry[0] === 'script'
 					)[1];
-				}
-				else if (
+				} else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'emailAddress')
 				) {
@@ -286,8 +287,7 @@ const Timers = ({setContentName, setErrors}) => {
 							emailAddress: email,
 							identifier: `${Date.now()}-${index}`,
 						}));
-				}
-				else if (
+				} else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'screenName')
 				) {
@@ -297,8 +297,7 @@ const Timers = ({setContentName, setErrors}) => {
 							identifier: `${Date.now()}-${index}`,
 							screenName,
 						}));
-				}
-				else if (
+				} else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'userId')
 				) {
@@ -308,8 +307,7 @@ const Timers = ({setContentName, setErrors}) => {
 							identifier: `${Date.now()}-${index}`,
 							userId,
 						}));
-				}
-				else if (
+				} else if (
 					section.assignmentType === 'roleType' &&
 					data.some((entry) => entry[0] === 'roleName')
 				) {
@@ -333,8 +331,7 @@ const Timers = ({setContentName, setErrors}) => {
 								'roleType'
 							),
 						}));
-				}
-				else {
+				} else {
 					section.assignmentType = 'assetCreator';
 				}
 
@@ -425,8 +422,9 @@ const Timers = ({setContentName, setErrors}) => {
 				index++
 			) {
 				const section = {
+					blocking: selectedItem.data.taskTimers.blocking?.[index],
 					description:
-						selectedItem.data.taskTimers.description[index],
+						selectedItem.data.taskTimers.description?.[index],
 					duration:
 						selectedItem.data.taskTimers.delay[index].duration[0],
 					durationScale:

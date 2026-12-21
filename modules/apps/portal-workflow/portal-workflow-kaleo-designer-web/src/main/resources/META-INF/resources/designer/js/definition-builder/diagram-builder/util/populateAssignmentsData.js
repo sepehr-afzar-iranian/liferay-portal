@@ -10,65 +10,40 @@ import {
 } from '../../util/fetchUtil';
 import {getAssignmentType} from '../components/sidebar/sections/assignments/utils';
 
+const getStoredUsers = (assignments) => {
+	const key = ['emailAddress', 'screenName', 'userId'].find(
+		(property) => assignments[property]
+	);
+
+	return (key ? assignments[key] : []).map((value, index) => ({
+		identifier: `${Date.now()}-${index}`,
+		[key]: value,
+	}));
+};
+
+// A failed lookup (404, 403) never drops the stored identifiers: they are
+// kept as they are and shown unresolved.
+
 const verifySectionsData = (
 	initialElements,
 	sectionsData,
-	setBlockingError,
 	setElements,
 	taskNode
 ) => {
-	if (sectionsData.length) {
-		taskNode.data.assignments.sectionsData = sectionsData;
+	taskNode.data.assignments.sectionsData = sectionsData.length
+		? sectionsData
+		: getStoredUsers(taskNode.data.assignments);
 
-		const nodeIndex = initialElements.findIndex(
-			(element) => element.id === taskNode.id
-		);
+	const nodeIndex = initialElements.findIndex(
+		(element) => element.id === taskNode.id
+	);
 
-		initialElements[nodeIndex] = taskNode;
+	initialElements[nodeIndex] = taskNode;
 
-		setElements([...initialElements]);
-	}
-	else {
-		delete taskNode.data.assignments.sectionsData;
-
-		if (taskNode.data.assignments.emailAddress) {
-			delete taskNode.data.assignments.emailAddress;
-
-			setBlockingError(() => ({
-				errorMessage: Liferay.Language.get(
-					'please-enter-a-valid-email-address'
-				),
-				errorType: 'assignment',
-			}));
-		}
-		else if (taskNode.data.assignments.screenName) {
-			delete taskNode.data.assignments.screenName;
-
-			setBlockingError(() => ({
-				errorMessage: Liferay.Language.get(
-					'please-enter-a-valid-screen-name'
-				),
-				errorType: 'assignment',
-			}));
-		}
-		else if (taskNode.data.assignments.userId) {
-			delete taskNode.data.assignments.userId;
-
-			setBlockingError(() => ({
-				errorMessage: Liferay.Language.get(
-					'please-enter-a-valid-user-id'
-				),
-				errorType: 'assignment',
-			}));
-		}
-	}
+	setElements([...initialElements]);
 };
 
-const populateAssignmentsData = (
-	initialElements,
-	setElements,
-	setBlockingError
-) => {
+const populateAssignmentsData = (initialElements, setElements) => {
 	const taskNodes = initialElements.filter((item) => item.type === 'task');
 
 	for (let index = 0; index < taskNodes.length; index++) {
@@ -115,7 +90,6 @@ const populateAssignmentsData = (
 							screenName: user.alternateName,
 							userId: user.id,
 						})),
-					setBlockingError,
 					setElements,
 					taskNode
 				)
@@ -152,8 +126,7 @@ const populateAssignmentsData = (
 					verifySectionsData(
 						initialElements,
 						sectionsData,
-						setBlockingError,
-						setElements,
+							setElements,
 						taskNode
 					)
 				);

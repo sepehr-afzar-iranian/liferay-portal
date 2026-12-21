@@ -8,12 +8,12 @@ import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayDropDown from '@clayui/drop-down';
 import ClayForm, {ClayCheckbox} from '@clayui/form';
 import ClayLoadingIndicator from '@clayui/loading-indicator';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
 import {retrieveRoles} from '../../../../../util/fetchUtil';
 import {stringToBoolean, titleCase} from '../../../../../util/utils';
 export function BaseRoleType({
-	autoCreate = false,
+	autoCreate,
 	buttonName,
 	errors,
 	identifier,
@@ -37,7 +37,10 @@ export function BaseRoleType({
 	const [selectedRoleType, setSelectedRoleType] = useState(
 		titleCase(roleType)
 	);
-	const [checked, setChecked] = useState(stringToBoolean(String(autoCreate)));
+	const toChecked = (value) =>
+		value === undefined ? true : stringToBoolean(String(value));
+	const mounted = useRef(false);
+	const [checked, setChecked] = useState(toChecked(autoCreate));
 	const checkRoleTypeErrors = (errors, selectedRoleName) => {
 		const temp = errors?.roleName ? [...errors.roleName] : [];
 		if (!temp[notificationIndex]) {
@@ -143,9 +146,18 @@ export function BaseRoleType({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [selectedRoleName]);
 	useEffect(() => {
-		setChecked(stringToBoolean(String(autoCreate)));
+		setChecked(toChecked(autoCreate));
 		setSelectedRoleName(roleName);
 		setSelectedRoleType(titleCase(roleType));
+
+		// Opening the section must not write back values it did not change.
+
+		if (!mounted.current) {
+			mounted.current = true;
+
+			return;
+		}
+
 		roleNameItemUpdate({
 			autoCreate,
 			roleName,
