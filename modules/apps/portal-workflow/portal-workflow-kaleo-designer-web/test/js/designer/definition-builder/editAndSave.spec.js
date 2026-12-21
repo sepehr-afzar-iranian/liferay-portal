@@ -565,6 +565,114 @@ describe('Editing in the diagram and saving should', () => {
 				'gone@liferay.com',
 			]);
 		});
+
+		const action = (name) =>
+			`<timer-action><name>${name}</name><script>run</script><script-language>groovy</script-language></timer-action>`;
+
+		const notification = (name, recipients = '<user />') =>
+			`<timer-notification><name>${name}</name><template>t</template><template-language>text</template-language><notification-type>email</notification-type><recipients>${recipients}</recipients></timer-notification>`;
+
+		const openTimer = async (content) => {
+			await renderDesigner({content: timer(content)});
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		it('delete an action without its neighbouring notification (N1)', async () => {
+			await openTimer(
+				action('a0') + action('a1') + notification('n0', emails('a'))
+			);
+
+			await click($('.delete-button'));
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-action > name')).toEqual(['a1']);
+			expect(texts(doc, 'timer-notification > name')).toEqual(['n0']);
+		});
+
+		it('delete a notification without its neighbouring action (N1)', async () => {
+			await openTimer(action('a0') + notification('n0', emails('a')));
+
+			await click(document.querySelectorAll('.delete-button')[1]);
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-action > name')).toEqual(['a0']);
+			expect(texts(doc, 'timer-notification > name')).toEqual([]);
+		});
+
+		it('not name another action after a late role (N2)', async () => {
+			let reply;
+
+			mockFetch((url) =>
+				url.includes('/roles/')
+					? new Promise((resolve) => {
+							reply = resolve;
+					  })
+					: respond(url)
+			);
+
+			await openTimer(
+				`${action('a0')}<reassignments>${roleId(10)}</reassignments>`
+			);
+
+			await click($('.delete-button'));
+
+			reply(ROLES[10]);
+
+			await flush();
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-action > name')).toEqual(['a0']);
+			expect(texts(doc, 'reassignments')).toEqual([]);
+		});
+
+		it('leave out a role reassignment without a role (N3)', async () => {
+			await openTimer(action('a0'));
+
+			await click(getButton('new-action'));
+			await type(byId('action-type')[1], 'reassignments');
+			await type($('#reassignment-type'), 'roleId');
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-action > name')).toEqual(['a0']);
+			expect(texts(doc, 'reassignments')).toEqual([]);
+		});
+
+		it('keep the language of a scripted reassignment', async () => {
+			await openTimer(
+				'<reassignments><scripted-assignment><script>run</script><script-language>beanshell</script-language></scripted-assignment></reassignments>'
+			);
+
+			expect(
+				texts(await save(), 'reassignments script-language')
+			).toEqual(['beanshell']);
+		});
+
+		it('open a notification to the asset creator for editing', async () => {
+			await openTimer(notification('n0'));
+
+			await type($('#notificationName'), 'renamed');
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-notification > name')).toEqual([
+				'renamed',
+			]);
+			expect(texts(doc, 'recipients > user')).toEqual(['']);
+		});
+
+		it('drop the last finished action when only a blank one stays', async () => {
+			await openTimer(action('a0'));
+
+			await click(getButton('new-action'));
+			await click($('.delete-button'));
+
+			expect(texts(await save(), 'timer-action')).toEqual([]);
+		});
 	});
 
 	describe('while or after a lookup (I1, I2)', () => {
@@ -596,6 +704,29 @@ describe('Editing in the diagram and saving should', () => {
 			]);
 
 			await clickNode('Review');
+
+			expect($('.sidebar').textContent).toContain('Role A');
+		});
+
+		it('show the role of a node selected before the reply arrives, also after an edit (N4)', async () => {
+			let reply;
+
+			mockFetch((url) =>
+				url.includes('/roles/')
+					? new Promise((resolve) => {
+							reply = resolve;
+					  })
+					: respond(url)
+			);
+
+			await renderDesigner({content: assign(roleId(10))});
+
+			await clickNode('Review');
+
+			reply(ROLES[10]);
+
+			await flush();
+			await type($('#workflowDefinitionBaseNodeDescription'), 'edited');
 
 			expect($('.sidebar').textContent).toContain('Role A');
 		});

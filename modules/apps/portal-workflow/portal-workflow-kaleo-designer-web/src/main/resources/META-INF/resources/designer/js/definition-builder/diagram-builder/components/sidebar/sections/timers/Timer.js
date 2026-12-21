@@ -49,33 +49,13 @@ const Timer = ({
 	}, []);
 
 	useEffect(() => {
-		if (actionSections.length) {
-			const filteredActionSections = [];
-
-			actionSections.forEach((section) => {
-				if (
-					Object.keys(section).filter(
-						(key) => key !== 'identifier' && key !== 'actionType'
-					).length
-				) {
-					filteredActionSections.push(section);
-				}
-			});
-
-			if (filteredActionSections.length) {
-				setTimerSections((previousSections) => {
-					const updatedSections = [...previousSections];
-					const section = previousSections.find(
-						({identifier}) => identifier === timerIdentifier
-					);
-
-					section.timerActions = filteredActionSections;
-					updatedSections.splice(timersIndex, 1, section);
-
-					return updatedSections;
-				});
-			}
-		}
+		setTimerSections((previousSections) =>
+			previousSections.map((section) =>
+				section.identifier === timerIdentifier
+					? {...section, timerActions: actionSections}
+					: section
+			)
+		);
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [actionSections]);

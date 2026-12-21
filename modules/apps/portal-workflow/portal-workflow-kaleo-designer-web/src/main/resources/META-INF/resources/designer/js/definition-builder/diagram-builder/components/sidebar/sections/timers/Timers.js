@@ -10,6 +10,14 @@ import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
 import {toUserReference} from '../../../../util/lookup';
 import Timer from './Timer';
 
+// Unfinished actions stay in the panel but are not stored: the schema wants a
+// name for actions and notifications, and a role ID for a role.
+
+const isFinished = ({actionType, assignmentType, name, roleId}) =>
+	actionType === 'reassignments'
+		? assignmentType !== 'roleId' || Boolean(roleId)
+		: name !== undefined;
+
 const Timers = ({setContentName, setErrors}) => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
 	const [timerSections, setTimerSections] = useState([
@@ -27,15 +35,13 @@ const Timers = ({setContentName, setErrors}) => {
 			return;
 		}
 
-		const serializableSections = timerSections.filter(
-			(section) =>
-				section.duration &&
-				section.durationScale &&
-				section.timerActions?.some(
-					({actionType, name}) =>
-						actionType === 'reassignments' || name !== undefined
-				)
-		);
+		const serializableSections = timerSections
+			.filter(({duration, durationScale}) => duration && durationScale)
+			.map((section) => ({
+				...section,
+				timerActions: (section.timerActions || []).filter(isFinished),
+			}))
+			.filter(({timerActions}) => timerActions.length);
 		let taskTimers;
 		if (serializableSections.length !== 0) {
 			taskTimers = {
@@ -114,9 +120,8 @@ const Timers = ({setContentName, setErrors}) => {
 							)[0];
 
 							reassignments.scriptLanguage = filteredTimerActions.map(
-								({scriptLanguage}) => [
-									scriptLanguage || DEFAULT_LANGUAGE,
-								]
+								({scriptLanguage}) =>
+									scriptLanguage || [DEFAULT_LANGUAGE]
 							)[0];
 						}
 						else if (
@@ -184,9 +189,8 @@ const Timers = ({setContentName, setErrors}) => {
 				timerNotifications: serializableSections.map(
 					({timerActions}) => {
 						const filteredTimerActions = timerActions.filter(
-							({actionType, name}) =>
-								actionType === 'timerNotifications' &&
-								name !== undefined
+							({actionType}) =>
+								actionType === 'timerNotifications'
 						);
 
 						if (filteredTimerActions.length) {
@@ -278,6 +282,9 @@ const Timers = ({setContentName, setErrors}) => {
 					section.script = data.find(
 						(entry) => entry[0] === 'script'
 					)[1];
+					section.scriptLanguage = data.find(
+						(entry) => entry[0] === 'scriptLanguage'
+					)?.[1];
 				}
 				else if (
 					section.assignmentType === 'user' &&
@@ -344,7 +351,6 @@ const Timers = ({setContentName, setErrors}) => {
 				sections.push(section);
 			}
 		}
-		const reassignmentsLength = sections.length;
 
 		if (allTimerActions.timerActions.length) {
 			const data = allTimerActions.timerActions;
@@ -358,9 +364,7 @@ const Timers = ({setContentName, setErrors}) => {
 				section.executionType = data.find(
 					(entry) => entry[0] === 'executionType'
 				)[1][index];
-				section.identifier = `${Date.now()}-${
-					index + reassignmentsLength
-				}`;
+				section.identifier = `${Date.now()}-${sections.length}`;
 				section.name = data.find((entry) => entry[0] === 'name')[1][
 					index
 				];
@@ -386,9 +390,7 @@ const Timers = ({setContentName, setErrors}) => {
 				section.description = data.find(
 					(entry) => entry[0] === 'description'
 				)[1][index];
-				section.identifier = `${Date.now()}-${
-					index + reassignmentsLength
-				}`;
+				section.identifier = `${Date.now()}-${sections.length}`;
 				section.name = data.find((entry) => entry[0] === 'name')[1][
 					index
 				];

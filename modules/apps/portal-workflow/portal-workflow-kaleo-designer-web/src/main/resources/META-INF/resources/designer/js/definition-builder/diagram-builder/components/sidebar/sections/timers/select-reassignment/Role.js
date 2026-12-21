@@ -24,23 +24,28 @@ const Role = ({actionData, actionSectionsIndex, setActionSections}) => {
 	};
 
 	useEffect(() => {
-		if (actionData.roleId && !actionData.name) {
-			retrieveRole(actionData.roleId)
+		const {identifier, name, roleId} = actionData;
+
+		if (roleId && !name) {
+			retrieveRole(roleId)
 				.then((response) => response.json())
 				.then((response) => {
 					if (!response.name) {
 						return;
 					}
 
-					setActionSections((currentSections) => {
-						const updatedSections = [...currentSections];
-						updatedSections[actionSectionsIndex].name =
-							response.name;
-						updatedSections[actionSectionsIndex].roleType =
-							response.roleType;
-
-						return updatedSections;
-					});
+					setActionSections((currentSections) =>
+						currentSections.map((section) =>
+							section.identifier === identifier &&
+							section.roleId === roleId
+								? {
+										...section,
+										name: response.name,
+										roleType: response.roleType,
+								  }
+								: section
+						)
+					);
 				})
 				.catch(() => {});
 		}
