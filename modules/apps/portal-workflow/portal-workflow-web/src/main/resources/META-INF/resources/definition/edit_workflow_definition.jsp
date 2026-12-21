@@ -231,14 +231,17 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 
 						<liferay-ui:error exception="<%= WorkflowException.class %>" message="an-error-occurred-in-the-workflow-engine" />
 
-						<react:component
-							module="js/DefinitionBuilderLoader.es"
-							props='<%=
-								HashMapBuilder.<String, Object>put(
-									"title", (workflowDefinition == null) ? "" : workflowDefinition.getTitle(LanguageUtil.getLanguageId(request))
-								).build()
-							%>'
-						/>
+						<%-- react:component renders into its placeholder's parent element, so it needs a dedicated wrapper --%>
+						<div>
+							<react:component
+								module="js/DefinitionBuilderLoader.es"
+								props='<%=
+									HashMapBuilder.<String, Object>put(
+										"title", (workflowDefinition == null) ? "" : workflowDefinition.getTitle(LanguageUtil.getLanguageId(request))
+									).build()
+								%>'
+							/>
+						</div>
 
 						<aui:fieldset cssClass="workflow-definition-content">
 							<clay:col
