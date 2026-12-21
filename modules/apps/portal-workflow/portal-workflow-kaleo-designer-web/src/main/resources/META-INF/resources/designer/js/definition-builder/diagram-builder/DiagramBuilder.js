@@ -442,7 +442,13 @@ export default function DiagramBuilder({content, readOnly = false}) {
 	return (
 		<DiagramBuilderContextProvider {...contextProps}>
 			<div className="diagram-builder">
-				<div className="diagram-area" ref={reactFlowWrapperRef}>
+				{/* react-flow positions with LTR coordinates; the portal may be RTL */}
+
+				<div
+					className="diagram-area"
+					dir="ltr"
+					ref={reactFlowWrapperRef}
+				>
 					<ReactFlowDefault
 						connectionLineComponent={FloatingConnectionLine}
 						edgeTypes={edgeTypes}

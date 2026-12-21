@@ -1,3 +1,9 @@
+buildCSS {
+	imports = [
+		new File(npmInstall.nodeModulesDir, "@clayui/css/src/scss")
+	]
+}
+
 dependencies {
 	compileOnly group: "org.osgi", name: "osgi.core", version: "6.0.0"
 
