@@ -70,6 +70,8 @@ export default function DiagramBuilder({content, readOnly = false}) {
 
 	const onConnect = (params) => {
 		if (
+			readOnly ||
+
 			elements.filter(
 				(element) =>
 					isEdge(element) &&
@@ -424,6 +426,7 @@ export default function DiagramBuilder({content, readOnly = false}) {
 	const contextProps = {
 		collidingElements,
 		elementRectangle,
+		readOnly,
 		scriptedReassignmentTimerIndex,
 		selectedItem,
 		selectedItemNewId,

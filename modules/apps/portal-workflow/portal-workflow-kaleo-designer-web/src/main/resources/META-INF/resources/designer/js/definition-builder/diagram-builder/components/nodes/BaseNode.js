@@ -49,6 +49,7 @@ export default function BaseNode({
 
 	const {
 		collidingElements,
+		readOnly,
 		selectedItem,
 		setCollidingElements,
 		setSelectedItem,
@@ -168,6 +169,7 @@ export default function BaseNode({
 							sourceHandles.map((handle) => (
 								<Handle
 									id={handle.id}
+									isConnectable={!readOnly}
 									key={handle.id}
 									position={handle.position}
 									style={handle.style}
@@ -181,6 +183,7 @@ export default function BaseNode({
 							targetHandles.map((handle) => (
 								<Handle
 									id={handle.id}
+									isConnectable={!readOnly}
 									key={handle.id}
 									position={handle.position}
 									style={handle.style}

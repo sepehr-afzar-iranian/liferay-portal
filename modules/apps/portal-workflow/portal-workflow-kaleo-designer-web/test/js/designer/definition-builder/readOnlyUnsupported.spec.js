@@ -4,7 +4,14 @@
  */
 
 import '@testing-library/jest-dom/extend-expect';
-import {cleanup, fireEvent, render, wait, within} from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	wait,
+	within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fs from 'fs';
 import path from 'path';
@@ -137,6 +144,9 @@ describe('readOnlyUnsupported', () => {
 		render(<DefinitionBuilder {...props} content={ROUND_TRIP_FAILS} />);
 
 		expect(screen.getByRole('alert')).toHaveTextContent(
+			'the-diagram-cannot-show-this-definition-edit-it-in-the-source-view'
+		);
+		expect(screen.getByRole('alert')).not.toHaveTextContent(
 			'(round trip failed)'
 		);
 		expect(screen.getByLabelText('diagram-view')).toBeInTheDocument();
@@ -148,5 +158,86 @@ describe('readOnlyUnsupported', () => {
 		expect(submitted[0].elements['_ns_content'].value).toBe(
 			ROUND_TRIP_FAILS
 		);
+	});
+
+	it('does not connect nodes in read-only mode', async () => {
+		render(<DefinitionBuilder {...props} content={UNSUPPORTED} />);
+
+		await wait(() =>
+			expect(
+				document.querySelector('.react-flow__node-task')
+			).toBeTruthy()
+		);
+
+		const handles = document.querySelectorAll('.react-flow__handle');
+
+		expect(handles.length).toBeGreaterThan(0);
+		handles.forEach((handle) =>
+			expect(handle).not.toHaveClass('connectable')
+		);
+
+		const edges = document.querySelectorAll('.react-flow__edge').length;
+
+		const sourceHandle = document.querySelector(
+			'.react-flow__node-start [data-handleid="rightSource"]'
+		);
+		const targetHandle = document.querySelector(
+			'.react-flow__node-end [data-handleid="rightTarget"]'
+		);
+
+		act(() => {
+			document.elementFromPoint = () => sourceHandle;
+
+			sourceHandle.dispatchEvent(
+				new MouseEvent('mousedown', {bubbles: true})
+			);
+
+			document.elementFromPoint = () => targetHandle;
+
+			document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+		});
+
+		expect(document.querySelectorAll('.react-flow__edge')).toHaveLength(
+			edges
+		);
+	});
+
+	it('shows one alert when broken source is still broken after an edit', () => {
+		const broken = '<workflow-definition><state>';
+
+		render(<DefinitionBuilder {...props} content={broken} />);
+
+		act(() => {
+			const editor = document.querySelector('.CodeMirror').CodeMirror;
+
+			editor.replaceRange(
+				'<workflow-definition><task>',
+				{ch: 0, line: 0},
+				{ch: 0, line: editor.lineCount()}
+			);
+		});
+
+		act(() => {
+			userEvent.click(screen.getByLabelText('diagram-view'));
+		});
+
+		expect(screen.getAllByRole('alert')).toHaveLength(1);
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'please-enter-valid-content'
+		);
+	});
+
+	it('submits only once', () => {
+		const submitted = spySubmit();
+
+		render(<DefinitionBuilder {...props} content={UNSUPPORTED} />);
+
+		userEvent.click(screen.getByText('save'));
+		userEvent.click(screen.getByText('save'));
+		userEvent.click(screen.getByText('publish'));
+
+		expect(submitted).toHaveLength(1);
+		expect(screen.getByText('save').closest('button')).toBeDisabled();
+		expect(screen.getByText('publish').closest('button')).toBeDisabled();
 	});
 });

@@ -438,7 +438,7 @@ describe('The DefinitionBuilder component should', () => {
 		click(screen.getByLabelText('diagram-view'));
 
 		expect(screen.getByRole('alert')).toHaveTextContent(
-			'(round trip failed)'
+			'the-diagram-cannot-show-this-definition-edit-it-in-the-source-view'
 		);
 		expect(getSourceEditor().getValue()).toBe(text);
 		expect(screen.getByLabelText('diagram-view')).toBeInTheDocument();

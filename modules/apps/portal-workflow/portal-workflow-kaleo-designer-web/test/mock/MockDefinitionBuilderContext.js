@@ -12,6 +12,7 @@ import {defaultNodes} from '../../src/main/resources/META-INF/resources/designer
 export default function MockDefinitionBuilderContext({
 	children,
 	mockElements = defaultNodes,
+	sourceView = false,
 }) {
 	const [blockingError, setBlockingError] = useState({errorType: ''});
 	const [definitionDescription, setDefinitionDescription] = useState('');
@@ -39,7 +40,7 @@ export default function MockDefinitionBuilderContext({
 		setSelectedLanguageId,
 		setShowDefinitionInfo,
 		showDefinitionInfo,
-		sourceView: false,
+		sourceView,
 	};
 
 	return (

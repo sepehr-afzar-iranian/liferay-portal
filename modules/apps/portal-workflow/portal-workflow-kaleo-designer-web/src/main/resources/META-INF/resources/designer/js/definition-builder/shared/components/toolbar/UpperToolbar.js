@@ -47,6 +47,7 @@ export default function UpperToolbar({
 	onSubmit = () => {},
 	onToggleView = () => {},
 	readOnly = false,
+	submitting = false,
 }) {
 	const {
 		blockingError,
@@ -57,7 +58,10 @@ export default function UpperToolbar({
 		sourceView,
 	} = useContext(DefinitionBuilderContext);
 
-	const blocked = !!blockingError?.errorType;
+	// The source view posts its text as is and the server validates it, so a
+	// diagram (sidebar) error does not block it there.
+
+	const blocked = !sourceView && !!blockingError?.errorType;
 	const languageId = selectedLanguageId || defaultLanguageId;
 	const publishLabel = active
 		? Liferay.Language.get('update')
@@ -119,7 +123,7 @@ export default function UpperToolbar({
 						{!active && (
 							<li className="tbar-item">
 								<ClayButton
-									disabled={readOnly || blocked}
+									disabled={readOnly || blocked || submitting}
 									displayType="secondary"
 									onClick={() => onSubmit('save')}
 								>
@@ -131,7 +135,7 @@ export default function UpperToolbar({
 						{canPublish && (
 							<li className="tbar-item">
 								<ClayButton
-									disabled={readOnly || blocked}
+									disabled={readOnly || blocked || submitting}
 									displayType="primary"
 									onClick={() => onSubmit('publish')}
 								>
@@ -173,4 +177,5 @@ UpperToolbar.propTypes = {
 	onSubmit: PropTypes.func,
 	onToggleView: PropTypes.func,
 	readOnly: PropTypes.bool,
+	submitting: PropTypes.bool,
 };

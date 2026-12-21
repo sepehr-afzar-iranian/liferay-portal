@@ -92,7 +92,7 @@ export default function DefinitionBuilder({
 	const [elements, setElements] = useState(content ? [] : defaultNodes);
 	const [selectedLanguageId, setSelectedLanguageId] = useState('');
 	const [showDefinitionInfo, setShowDefinitionInfo] = useState(false);
-	const [sourceError, setSourceError] = useState(false);
+	const [submitting, setSubmitting] = useState(false);
 	const [sourceText, setSourceText] = useState(content);
 	const [sourceView, setSourceView] = useState(() =>
 		diagramCannotLoad(unsupported)
@@ -132,7 +132,10 @@ export default function DefinitionBuilder({
 
 	const showDiagram = () => {
 		if (new DeserializeUtil(sourceText).getError()) {
-			setSourceError(true);
+			// One alert: parse errors join the read-only state.
+
+			setBlockingError({errorType: ''});
+			setUnsupported([PARSE_ERROR]);
 
 			return;
 		}
@@ -143,7 +146,6 @@ export default function DefinitionBuilder({
 				? findUnsupportedContent(sourceText)
 				: [];
 
-		setSourceError(false);
 		setUnsupported(paths);
 
 		// Read-only mode hides the sidebar, which would otherwise reset it.
@@ -165,7 +167,11 @@ export default function DefinitionBuilder({
 		setSourceView(false);
 	};
 
-	const submit = (action) =>
+	const submit = (action) => {
+		// The page navigates away; a second click would post twice.
+
+		setSubmitting(true);
+
 		submitDefinition({
 			content: unsupportedMode || sourceView ? sourceText : serialize(),
 			name,
@@ -173,6 +179,7 @@ export default function DefinitionBuilder({
 			translations: definitionTitleTranslations,
 			url: action === 'publish' ? publishURL : saveURL,
 		});
+	};
 
 	const contextProps = {
 		blockingError,
@@ -205,16 +212,8 @@ export default function DefinitionBuilder({
 						onSubmit={submit}
 						onToggleView={sourceView ? showDiagram : showSource}
 						readOnly={readOnly}
+						submitting={submitting}
 					/>
-
-					{sourceError && (
-						<ClayAlert
-							displayType="danger"
-							title={Liferay.Language.get('error')}
-						>
-							{Liferay.Language.get('please-enter-valid-content')}
-						</ClayAlert>
-					)}
 
 					{unsupportedMode && (
 						<ClayAlert
@@ -224,6 +223,10 @@ export default function DefinitionBuilder({
 							{unsupported.includes(PARSE_ERROR) ? (
 								Liferay.Language.get(
 									'please-enter-valid-content'
+								)
+							) : unsupported.includes(ROUND_TRIP_FAILED) ? (
+								Liferay.Language.get(
+									'the-diagram-cannot-show-this-definition-edit-it-in-the-source-view'
 								)
 							) : (
 								<>
@@ -243,10 +246,7 @@ export default function DefinitionBuilder({
 
 					{sourceView && (
 						<SourceBuilder
-							onChange={(text) => {
-								setSourceError(false);
-								setSourceText(text);
-							}}
+							onChange={setSourceText}
 							readOnly={readOnly}
 							value={sourceText}
 						/>

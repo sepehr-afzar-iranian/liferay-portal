@@ -122,4 +122,42 @@ describe('The UpperToolbar component should', () => {
 
 		expect(onSubmit).toHaveBeenCalledWith('save');
 	});
+
+	it('Ignore a blocking error in the source view, where the source text is posted', () => {
+		let definitionBuilderContext;
+
+		const ContextSpy = () => {
+			const context = useContext(DefinitionBuilderContext);
+
+			useEffect(() => {
+				definitionBuilderContext = context;
+			});
+
+			return null;
+		};
+
+		const onSubmit = jest.fn();
+
+		render(
+			<MockDefinitionBuilderContext sourceView>
+				<UpperToolbar {...props} onSubmit={onSubmit} />
+
+				<ContextSpy />
+			</MockDefinitionBuilderContext>
+		);
+
+		act(() => {
+			definitionBuilderContext.setBlockingError({
+				errorMessage: 'please-rename-this-with-another-words',
+				errorType: 'duplicated',
+			});
+		});
+
+		expect(screen.getByText('save').closest('button')).toBeEnabled();
+		expect(screen.queryByRole('alert')).toBeNull();
+
+		userEvent.click(screen.getByText('publish'));
+
+		expect(onSubmit).toHaveBeenCalledWith('publish');
+	});
 });
