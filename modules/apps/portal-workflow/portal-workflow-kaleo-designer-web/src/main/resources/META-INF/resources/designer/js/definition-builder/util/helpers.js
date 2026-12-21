@@ -1,0 +1,28 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+const HTML_ESCAPES = {
+	'"': '&quot;',
+	'&': '&amp;',
+	'\'': '&#39;',
+	'/': '&#x2F;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'`': '&#x60;',
+};
+
+function escapeHTML(value) {
+	return String(value).replace(/["&'/<>`]/g, (char) => HTML_ESCAPES[char]);
+}
+
+function uuidv4() {
+	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+		const random = (Math.random() * 16) | 0;
+
+		return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+	});
+}
+
+export {escapeHTML, uuidv4};

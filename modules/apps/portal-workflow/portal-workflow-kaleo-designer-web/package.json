@@ -8,8 +8,6 @@
 		"classnames": "2.3.1",
 		"codemirror": "^5.52.0",
 		"dagre": "0.8.2",
-		"frontend-js-react-web": "*",
-		"frontend-js-web": "*",
 		"prop-types": "15.7.2",
 		"react": "16.12.0",
 		"react-dom": "16.12.0",
