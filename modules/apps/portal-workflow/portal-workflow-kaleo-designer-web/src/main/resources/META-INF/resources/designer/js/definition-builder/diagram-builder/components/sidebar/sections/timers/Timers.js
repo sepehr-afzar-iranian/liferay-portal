@@ -81,7 +81,8 @@ const Timers = ({setContentName, setErrors}) => {
 							reassignments.resourceAction = filteredTimerActions.map(
 								({resourceAction}) => resourceAction
 							);
-						} else if (
+						}
+						else if (
 							reassignments.assignmentType[0] === 'roleId'
 						) {
 							reassignments.roleId = filteredTimerActions.map(
@@ -90,7 +91,8 @@ const Timers = ({setContentName, setErrors}) => {
 							reassignments.roleType = filteredTimerActions.map(
 								({roleType}) => roleType
 							)[0];
-						} else if (
+						}
+						else if (
 							reassignments.assignmentType[0] ===
 							'scriptedReassignment'
 						) {
@@ -106,7 +108,8 @@ const Timers = ({setContentName, setErrors}) => {
 									scriptLanguage || DEFAULT_LANGUAGE,
 								]
 							)[0];
-						} else if (
+						}
+						else if (
 							reassignments.assignmentType[0] === 'user' &&
 							Object.keys(filteredTimerActions[0]).includes(
 								'sectionData'
@@ -122,18 +125,21 @@ const Timers = ({setContentName, setErrors}) => {
 								reassignments.emailAddress = sectionData.map(
 									({emailAddress}) => emailAddress
 								);
-							} else if (
+							}
+							else if (
 								sectionData.every(({screenName}) => screenName)
 							) {
 								reassignments.screenName = sectionData.map(
 									({screenName}) => screenName
 								);
-							} else {
+							}
+							else {
 								reassignments.userId = sectionData.map(
 									({userId}) => userId
 								);
 							}
-						} else if (
+						}
+						else if (
 							reassignments.assignmentType[0] === 'roleType' &&
 							Object.keys(filteredTimerActions[0]).includes(
 								'sectionData'
@@ -218,7 +224,8 @@ const Timers = ({setContentName, setErrors}) => {
 					}
 				),
 			};
-		} else {
+		}
+		else {
 			taskTimers = null;
 		}
 		setSelectedItem((previousItem) => ({
@@ -264,20 +271,23 @@ const Timers = ({setContentName, setErrors}) => {
 					section.resourceAction = data.find(
 						(entry) => entry[0] === 'resourceAction'
 					)[1];
-				} else if (section.assignmentType === 'roleId') {
+				}
+				else if (section.assignmentType === 'roleId') {
 					section.roleId = data.find(
 						(entry) => entry[0] === 'roleId'
 					)[1];
 					section.roleType = data.find(
 						(entry) => entry[0] === 'roleType'
 					)?.[1];
-				} else if (section.assignmentType === 'scriptedAssignment') {
+				}
+				else if (section.assignmentType === 'scriptedAssignment') {
 					section.assignmentType = 'scriptedReassignment';
 
 					section.script = data.find(
 						(entry) => entry[0] === 'script'
 					)[1];
-				} else if (
+				}
+				else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'emailAddress')
 				) {
@@ -287,7 +297,8 @@ const Timers = ({setContentName, setErrors}) => {
 							emailAddress: email,
 							identifier: `${Date.now()}-${index}`,
 						}));
-				} else if (
+				}
+				else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'screenName')
 				) {
@@ -297,7 +308,8 @@ const Timers = ({setContentName, setErrors}) => {
 							identifier: `${Date.now()}-${index}`,
 							screenName,
 						}));
-				} else if (
+				}
+				else if (
 					section.assignmentType === 'user' &&
 					data.some((entry) => entry[0] === 'userId')
 				) {
@@ -307,7 +319,8 @@ const Timers = ({setContentName, setErrors}) => {
 							identifier: `${Date.now()}-${index}`,
 							userId,
 						}));
-				} else if (
+				}
+				else if (
 					section.assignmentType === 'roleType' &&
 					data.some((entry) => entry[0] === 'roleName')
 				) {
@@ -331,7 +344,8 @@ const Timers = ({setContentName, setErrors}) => {
 								'roleType'
 							),
 						}));
-				} else {
+				}
+				else {
 					section.assignmentType = 'assetCreator';
 				}
 

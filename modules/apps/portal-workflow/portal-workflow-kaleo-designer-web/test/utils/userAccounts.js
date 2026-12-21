@@ -31,7 +31,7 @@ export function getSectionData({alternateName, emailAddress, id, name}) {
 	return {emailAddress, name, screenName: alternateName, userId: id};
 }
 
-// User 99 does not exist: the server answers NOT_FOUND and it is dropped.
+// User 99 does not exist: the server answers NOT_FOUND and it is kept unresolved.
 
 export function getUserReferencesDefinition() {
 	return getReviewTaskDefinitionWithReference(

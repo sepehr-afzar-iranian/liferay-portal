@@ -25,7 +25,7 @@ describe('Populating the assignments of a task assigned to users', () => {
 		fetchSpy.mockRestore();
 	});
 
-	it('Fetches each user by ID and drops the users it cannot find', async () => {
+	it('Fetches each user by ID and keeps the users it cannot find, shown by their stored ID', async () => {
 		const deserializeUtil = new DeserializeUtil(
 			getUserReferencesDefinition()
 		);
@@ -42,11 +42,14 @@ describe('Populating the assignments of a task assigned to users', () => {
 
 		const task = elements.find((element) => element.id === 'Review');
 
-		expect(task.data.assignments.sectionsData).toEqual(
-			foundUserAccounts.map((userAccount) =>
-				expect.objectContaining(getSectionData(userAccount))
-			)
-		);
+		// Stored order: 1, 10, 99 (not found), 5.
+
+		expect(task.data.assignments.sectionsData).toEqual([
+			expect.objectContaining(getSectionData(foundUserAccounts[0])),
+			expect.objectContaining(getSectionData(foundUserAccounts[1])),
+			expect.objectContaining({name: '99', userId: '99'}),
+			expect.objectContaining(getSectionData(foundUserAccounts[2])),
+		]);
 	});
 });
 

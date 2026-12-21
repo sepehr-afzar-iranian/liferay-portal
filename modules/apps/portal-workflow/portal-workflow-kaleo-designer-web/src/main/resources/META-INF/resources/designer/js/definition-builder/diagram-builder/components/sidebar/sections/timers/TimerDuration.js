@@ -37,7 +37,8 @@ const TimerDuration = ({
 
 				return updatedSections;
 			});
-		} else {
+		}
+		else {
 			setRecurrence(true);
 			setTimerSections((previousSections) => {
 				const updatedSections = [...previousSections];

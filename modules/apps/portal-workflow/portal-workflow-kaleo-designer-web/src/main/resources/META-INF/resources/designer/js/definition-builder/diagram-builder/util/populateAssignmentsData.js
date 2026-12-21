@@ -10,19 +10,22 @@ import {
 } from '../../util/fetchUtil';
 import {getAssignmentType} from '../components/sidebar/sections/assignments/utils';
 
-const getStoredUsers = (assignments) => {
-	const key = ['emailAddress', 'screenName', 'userId'].find(
-		(property) => assignments[property]
-	);
+const toSection = (user, index) => ({
+	emailAddress: user.emailAddress,
+	identifier: `${Date.now()}-${index}`,
+	name: user.name,
+	screenName: user.alternateName,
+	userId: user.id,
+});
 
-	return (key ? assignments[key] : []).map((value, index) => ({
-		identifier: `${Date.now()}-${index}`,
-		[key]: value,
-	}));
-};
+// A failed lookup (404, 403) never drops a stored identifier: the user stays
+// in sectionsData, shown by its stored value.
 
-// A failed lookup (404, 403) never drops the stored identifiers: they are
-// kept as they are and shown unresolved.
+const toUnresolvedSection = (key, value, index) => ({
+	identifier: `${Date.now()}-${index}`,
+	name: String(value),
+	[key]: value,
+});
 
 const verifySectionsData = (
 	initialElements,
@@ -30,9 +33,7 @@ const verifySectionsData = (
 	setElements,
 	taskNode
 ) => {
-	taskNode.data.assignments.sectionsData = sectionsData.length
-		? sectionsData
-		: getStoredUsers(taskNode.data.assignments);
+	taskNode.data.assignments.sectionsData = sectionsData;
 
 	const nodeIndex = initialElements.findIndex(
 		(element) => element.id === taskNode.id
@@ -81,52 +82,46 @@ const populateAssignmentsData = (initialElements, setElements) => {
 			).then((users) =>
 				verifySectionsData(
 					initialElements,
-					users
-						.filter((user) => user.id)
-						.map((user, index) => ({
-							emailAddress: user.emailAddress,
-							identifier: `${Date.now()}-${index}`,
-							name: user.name,
-							screenName: user.alternateName,
-							userId: user.id,
-						})),
+					users.map((user, index) =>
+						user.id
+							? toSection(user, index)
+							: toUnresolvedSection(
+									'userId',
+									taskNode.data.assignments.userId[index],
+									index
+							  )
+					),
 					setElements,
 					taskNode
 				)
 			);
 		}
 		else if (assignmentType === 'user') {
-			const sectionsData = [];
+			const key = ['emailAddress', 'screenName'].find(
+				(property) => taskNode.data.assignments[property]
+			);
+			const storedValues = [].concat(
+				taskNode.data.assignments[key] || []
+			);
+			const field = key === 'screenName' ? 'alternateName' : key;
 
-			let filterTypeRetrieveUsersBy = Object.keys(
-				taskNode.data.assignments
-			)[1];
-			const keywordRetrieveUsersBy = Object.values(
-				taskNode.data.assignments
-			)[1];
-
-			if (filterTypeRetrieveUsersBy === 'screenName') {
-				filterTypeRetrieveUsersBy = 'alternateName';
-			}
-
-			retrieveUsersBy(filterTypeRetrieveUsersBy, keywordRetrieveUsersBy)
+			retrieveUsersBy(field, storedValues)
 				.then((response) => response.json())
-				.then(({items}) => {
-					items.forEach((item, index) => {
-						sectionsData.push({
-							emailAddress: item.emailAddress,
-							identifier: `${Date.now()}-${index}`,
-							name: item.name,
-							screenName: item.alternateName,
-							userId: item.id,
-						});
-					});
-				})
-				.then(() =>
+				.then(({items = []}) =>
 					verifySectionsData(
 						initialElements,
-						sectionsData,
-							setElements,
+						storedValues.map((value, index) => {
+							const item = items.find(
+								(item) =>
+									String(item[field]).toLowerCase() ===
+									String(value).toLowerCase()
+							);
+
+							return item
+								? toSection(item, index)
+								: toUnresolvedSection(key, value, index);
+						}),
+						setElements,
 						taskNode
 					)
 				);

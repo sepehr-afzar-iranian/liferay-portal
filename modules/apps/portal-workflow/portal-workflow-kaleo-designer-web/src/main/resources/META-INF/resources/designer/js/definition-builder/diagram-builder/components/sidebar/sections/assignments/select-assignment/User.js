@@ -13,13 +13,21 @@ const User = (props) => {
 	const {setSelectedItem} = useContext(DiagramBuilderContext);
 
 	const updateSelectedItem = (values) => {
+		// Users that could not be resolved only carry their stored
+		// identifier, so use the first one every section has.
+
+		const key =
+			['emailAddress', 'screenName', 'userId'].find((property) =>
+				values.every((value) => value[property])
+			) || 'emailAddress';
+
 		setSelectedItem((previousItem) => ({
 			...previousItem,
 			data: {
 				...previousItem.data,
 				assignments: {
 					assignmentType: ['user'],
-					emailAddress: values.map(({emailAddress}) => emailAddress),
+					[key]: values.map((value) => value[key]),
 					sectionsData: values.map((values) => values),
 				},
 			},
