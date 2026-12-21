@@ -57,6 +57,7 @@ const props = {
 	publishURL: 'http://localhost/publish',
 	saveURL: 'http://localhost/save',
 	translations: {en_US: 'Single Approver'},
+	version: 4,
 };
 
 const spySubmit = () => {
@@ -113,6 +114,7 @@ describe('readOnlyUnsupported', () => {
 		expect(submitted[0].getAttribute('action')).toBe(props.saveURL);
 		expect(submitted[0].elements['_ns_content'].value).toBe(UNSUPPORTED);
 		expect(submitted[0].elements['_ns_name'].value).toBe(props.name);
+		expect(submitted[0].elements['_ns_version'].value).toBe('4');
 	});
 
 	it('says unparseable content could not be parsed and saves it verbatim', () => {

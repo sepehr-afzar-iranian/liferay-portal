@@ -45,7 +45,23 @@ for (Locale availableLocale : LanguageUtil.getAvailableLocales()) {
 
 Map<String, String> translations = new HashMap<>();
 
-if (workflowDefinition != null) {
+// After a failed save or publish the posted titles win over the stored ones
+
+boolean titlesPosted = false;
+
+for (String languageId : languageIds) {
+	String postedTitle = ParamUtil.getString(request, "title_" + languageId, null);
+
+	if (postedTitle != null) {
+		titlesPosted = true;
+
+		if (!postedTitle.isEmpty()) {
+			translations.put(languageId, postedTitle);
+		}
+	}
+}
+
+if (!titlesPosted && (workflowDefinition != null)) {
 	for (Map.Entry<Locale, String> entry : LocalizationUtil.getLocalizationMap(workflowDefinition.getTitle()).entrySet()) {
 		translations.put(LanguageUtil.getLanguageId(entry.getKey()), entry.getValue());
 	}

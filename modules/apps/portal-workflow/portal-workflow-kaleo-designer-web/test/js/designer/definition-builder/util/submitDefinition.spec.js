@@ -28,6 +28,7 @@ describe('submitDefinition', () => {
 			portletNamespace: '_ns_',
 			translations: {en_US: 'Review', fa_IR: 'بازبینی'},
 			url: 'http://localhost/save',
+			version: 3,
 		});
 
 		expect(submitted).toHaveLength(1);
@@ -45,11 +46,13 @@ describe('submitDefinition', () => {
 			'_ns_name',
 			'_ns_title_en_US',
 			'_ns_title_fa_IR',
+			'_ns_version',
 		]);
 		inputs.forEach((input) => expect(input.type).toBe('hidden'));
 
 		expect(form.elements['_ns_content'].value).toBe(content);
 		expect(form.elements['_ns_name'].value).toBe('Single Approver');
+		expect(form.elements['_ns_version'].value).toBe('3');
 		expect(form.elements['_ns_title_en_US'].value).toBe('Review');
 		expect(form.elements['_ns_title_fa_IR'].value).toBe('بازبینی');
 	});

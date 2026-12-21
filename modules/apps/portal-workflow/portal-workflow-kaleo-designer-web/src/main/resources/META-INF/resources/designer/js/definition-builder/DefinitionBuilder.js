@@ -182,6 +182,7 @@ export default function DefinitionBuilder({
 			portletNamespace,
 			translations: definitionTitleTranslations,
 			url: action === 'publish' ? publishURL : saveURL,
+			version,
 		});
 	};
 
