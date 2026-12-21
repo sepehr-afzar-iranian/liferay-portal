@@ -1,0 +1,59 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+import fs from 'fs';
+import path from 'path';
+
+import removeNode from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/diagram-builder/util/removeNode';
+import DeserializeUtil from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/deserializeUtil';
+import {xmlNamespace} from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/constants';
+import {serializeDefinition} from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/serializeUtil';
+import findUnsupportedContent from '../../../../../src/main/resources/META-INF/resources/designer/js/definition-builder/source-builder/unsupportedContent';
+
+const xml = fs.readFileSync(
+	path.join(
+		__dirname,
+		'../../../../dependencies/single-approver-definition.xml'
+	),
+	'utf8'
+);
+
+describe('deletingNodeRemovesItsTransitions', () => {
+	it('removes incoming and outgoing transitions and still serializes to supported XML', () => {
+		const deserializeUtil = new DeserializeUtil(xml);
+		const elements = deserializeUtil.getElements();
+
+		// `update` has both incoming and outgoing transitions.
+
+		expect(
+			elements.filter(
+				(element) =>
+					element.source === 'update' || element.target === 'update'
+			).length
+		).toBeGreaterThan(1);
+
+		const remaining = removeNode(elements, 'update');
+
+		expect(remaining.find((element) => element.id === 'update')).toBe(
+			undefined
+		);
+		expect(
+			remaining.filter(
+				(element) =>
+					element.source === 'update' || element.target === 'update'
+			)
+		).toEqual([]);
+
+		const serialized = serializeDefinition(
+			xmlNamespace,
+			deserializeUtil.getMetadata(),
+			remaining.filter((element) => element.type !== 'transition'),
+			remaining.filter((element) => element.type === 'transition')
+		);
+
+		expect(serialized).not.toContain('<name>update</name>');
+		expect(findUnsupportedContent(serialized)).toEqual([]);
+	});
+});

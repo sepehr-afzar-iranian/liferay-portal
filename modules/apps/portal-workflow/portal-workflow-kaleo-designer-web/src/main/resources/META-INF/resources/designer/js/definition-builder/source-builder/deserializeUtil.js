@@ -76,6 +76,8 @@ DeserializeUtil.prototype = {
 
 				const [x, y] = metadata?.xy || [];
 
+				const autoPositioned = x === undefined || y === undefined;
+
 				position.x = x ?? Math.floor(Math.random() * 800);
 				position.y = y ?? Math.floor(Math.random() * 500);
 
@@ -119,7 +121,11 @@ DeserializeUtil.prototype = {
 					return;
 				}
 
+				// `autoPositioned` marks a random placeholder position; the
+				// diagram lays such nodes out instead of keeping it.
+
 				elements.push({
+					...(autoPositioned && {autoPositioned}),
 					data,
 					id: nodeName,
 					position,
