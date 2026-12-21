@@ -5,7 +5,7 @@
 
 import React, {useEffect, useState} from 'react';
 
-import {retrieveUser, retrieveUsersBy} from '../../../../../../util/fetchUtil';
+import {getUserKey, lookUpUsers} from '../../../../../util/lookup';
 import AssetCreator from '../select-reassignment/AssetCreator';
 import ResourceActions from '../select-reassignment/ResourceActions';
 import Role from '../select-reassignment/Role';
@@ -58,54 +58,15 @@ const ActionTypeReassignment = ({
 	}, [subSections]);
 
 	useEffect(() => {
-		if (
-			reassignmentType === 'user' &&
-			actionData?.sectionData?.length &&
-			actionData.sectionData.some(({emailAddress}) => emailAddress)
-		) {
-			const retrievedUsers = [];
-			retrieveUsersBy(
-				'emailAddress',
-				actionData.sectionData.map(({emailAddress}) => emailAddress)
-			)
-				.then((response) => response.json())
-				.then(({items}) => {
-					items.forEach((item, index) => {
-						retrievedUsers.push({
-							emailAddress: item.emailAddress,
-							identifier: `${Date.now()}-${index}`,
-							name: item.name,
-							screenName: item.alternateName,
-							userId: item.id,
-						});
-					});
-				})
-				.then(() => {
-					setSubSections(retrievedUsers);
-				});
-		}
-		else if (
-			reassignmentType === 'user' &&
-			actionData?.sectionData?.length &&
-			actionData.sectionData.some(({userId}) => userId)
-		) {
-			Promise.all(
-				actionData.sectionData.map(({userId}) =>
-					retrieveUser(userId).then((response) => response.json())
-				)
-			).then((users) => {
-				setSubSections(
-					users
-						.filter((user) => user.id)
-						.map((user, index) => ({
-							emailAddress: user.emailAddress,
-							identifier: `${Date.now()}-${index}`,
-							name: user.name,
-							screenName: user.alternateName,
-							userId: user.id,
-						}))
-				);
-			});
+		if (reassignmentType === 'user' && actionData.sectionData?.length) {
+			const key = getUserKey(actionData.sectionData);
+
+			if (key) {
+				lookUpUsers(
+					key,
+					actionData.sectionData.map((section) => section[key])
+				).then((resolve) => setSubSections(resolve));
+			}
 		}
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps

@@ -30,9 +30,11 @@ describe('Populating the assignments of a task assigned to users', () => {
 			getUserReferencesDefinition()
 		);
 
-		const elements = deserializeUtil.getElements();
+		let elements = deserializeUtil.getElements();
 
-		const setElements = jest.fn();
+		const setElements = jest.fn((update) => {
+			elements = update(elements);
+		});
 
 		populateAssignmentsData(elements, setElements);
 
@@ -72,8 +74,10 @@ describe('Populating the assignments of a task assigned to a role', () => {
 			)
 		);
 
-		const elements = deserializeUtil.getElements();
-		const setElements = jest.fn();
+		let elements = deserializeUtil.getElements();
+		const setElements = jest.fn((update) => {
+			elements = update(elements);
+		});
 
 		populateAssignmentsData(elements, setElements);
 
@@ -123,8 +127,10 @@ describe('Populating the assignments of a task whose user lookup fails', () => {
 			const deserializeUtil = new DeserializeUtil(
 				getReviewTaskDefinitionWithReference(userXML)
 			);
-			const elements = deserializeUtil.getElements();
-			const setElements = jest.fn();
+			let elements = deserializeUtil.getElements();
+			const setElements = jest.fn((update) => {
+				elements = update(elements);
+			});
 
 			populateAssignmentsData(elements, setElements);
 

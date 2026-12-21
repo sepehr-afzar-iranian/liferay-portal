@@ -47,5 +47,9 @@ export function retrieveUsersBy(filterType, keywords) {
 		.map((keyword) => `${filterType} eq '${keyword.replace(/'/g, "''")}'`)
 		.join(' or ');
 
-	return get(`/user-accounts?filter=${encodeURIComponent(filter)}`);
+	return get(
+		`/user-accounts?filter=${encodeURIComponent(filter)}&pageSize=${
+			keywords.length
+		}`
+	);
 }

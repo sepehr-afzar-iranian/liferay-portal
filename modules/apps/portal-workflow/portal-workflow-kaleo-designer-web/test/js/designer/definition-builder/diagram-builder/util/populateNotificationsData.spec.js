@@ -21,14 +21,16 @@ describe('Populating the notifications of a task that notifies users', () => {
 		fetchSpy.mockRestore();
 	});
 
-	it('Fetches the recipients of the notification and of the timer notification by ID', async () => {
+	it('Fetches the recipients of the notification and of the timer notification by ID and keeps those it cannot find', async () => {
 		const deserializeUtil = new DeserializeUtil(
 			getUserReferencesDefinition()
 		);
 
-		const elements = deserializeUtil.getElements();
+		let elements = deserializeUtil.getElements();
 
-		const setElements = jest.fn();
+		const setElements = jest.fn((update) => {
+			elements = update(elements);
+		});
 
 		populateNotificationsData(elements, setElements);
 
@@ -38,9 +40,14 @@ describe('Populating the notifications of a task that notifies users', () => {
 
 		const task = elements.find((element) => element.id === 'Review');
 
-		const sectionsData = foundUserAccounts.map((userAccount) =>
-			expect.objectContaining(getSectionData(userAccount))
-		);
+		// Stored order: 1, 10, 99 (not found), 5.
+
+		const sectionsData = [
+			expect.objectContaining(getSectionData(foundUserAccounts[0])),
+			expect.objectContaining(getSectionData(foundUserAccounts[1])),
+			expect.objectContaining({name: '99', userId: '99'}),
+			expect.objectContaining(getSectionData(foundUserAccounts[2])),
+		];
 
 		expect(task.data.notifications.recipients[0][0].sectionsData).toEqual(
 			sectionsData

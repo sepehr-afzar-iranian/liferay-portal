@@ -28,6 +28,10 @@ const Role = ({actionData, actionSectionsIndex, setActionSections}) => {
 			retrieveRole(actionData.roleId)
 				.then((response) => response.json())
 				.then((response) => {
+					if (!response.name) {
+						return;
+					}
+
 					setActionSections((currentSections) => {
 						const updatedSections = [...currentSections];
 						updatedSections[actionSectionsIndex].name =
@@ -37,7 +41,8 @@ const Role = ({actionData, actionSectionsIndex, setActionSections}) => {
 
 						return updatedSections;
 					});
-				});
+				})
+				.catch(() => {});
 		}
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
