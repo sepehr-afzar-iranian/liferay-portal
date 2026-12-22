@@ -29,13 +29,10 @@ KaleoDefinitionVersion kaleoDefinitionVersion = (KaleoDefinitionVersion)row.getO
 	message="<%= StringPool.BLANK %>"
 	showWhenSingleIcon="<%= true %>"
 >
-	<liferay-portlet:renderURL portletName="<%= KaleoDesignerPortletKeys.KALEO_DESIGNER %>" var="editURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
-		<portlet:param name="mvcPath" value="/designer/edit_kaleo_definition_version.jsp" />
-		<portlet:param name="tabs1" value="unpublished" />
-		<portlet:param name="closeRedirect" value='<%= (String)row.getParameter("backURL") %>' />
-		<portlet:param name="historyKey" value="workflow" />
+	<liferay-portlet:renderURL portletName="<%= WorkflowPortletKeys.CONTROL_PANEL_WORKFLOW %>" var="editURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
+		<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
 		<portlet:param name="name" value="<%= kaleoDefinitionVersion.getName() %>" />
-		<portlet:param name="draftVersion" value="<%= kaleoDefinitionVersion.getVersion() %>" />
+		<portlet:param name="version" value="<%= StringUtil.extractFirst(kaleoDefinitionVersion.getVersion(), CharPool.PERIOD) %>" />
 	</liferay-portlet:renderURL>
 
 	<liferay-ui:icon
