@@ -207,20 +207,21 @@ export default function BaseNode({
 				{...otherProps}
 			>
 				{descriptionSidebar && (
-					<ClayIcon className="mr-4 text-secondary" symbol="drag" />
+					<ClayIcon className="text-secondary" symbol="drag" />
 				)}
 
-				<div className="mr-3 node-icon">
+				<div className="node-icon">
 					<ClayIcon symbol={icon} />
 				</div>
 
 				<div className="node-info">
-					<span className="node-label truncate-container">
+					<span className="node-label truncate-container" dir="auto">
 						{id || label}
 					</span>
 
 					<span
 						className={`node-description truncate-container ${descriptionColor}`}
+						dir="auto"
 					>
 						{descriptionSidebar ??
 							(description || nodeDescription[type])}

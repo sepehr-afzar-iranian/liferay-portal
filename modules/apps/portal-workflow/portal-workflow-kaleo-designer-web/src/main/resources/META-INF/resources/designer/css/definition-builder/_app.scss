@@ -64,6 +64,14 @@
 	}
 }
 
-.modal-dialog.modal-sm.modal-dialog-centered:focus-visible {
-	outline: none;
+// The portal makes every .modal-dialog position: fixed, which drops it at the
+// edge of the page.
+
+.modal-dialog.modal-sm.modal-dialog-centered {
+	left: 0;
+	right: 0;
+
+	&:focus-visible {
+		outline: none;
+	}
 }

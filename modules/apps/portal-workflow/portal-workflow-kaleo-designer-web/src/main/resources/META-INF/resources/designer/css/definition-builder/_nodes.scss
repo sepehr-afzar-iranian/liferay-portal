@@ -8,6 +8,10 @@
 	background: $white;
 	border: 1px $light-l1 solid;
 	border-radius: 8px;
+
+	// A gap, not a margin: the canvas stays left-to-right on RTL pages.
+
+	column-gap: 16px;
 	display: flex;
 	height: 74px;
 	left: 18px;
@@ -36,7 +40,12 @@
 
 	.node-info {
 		display: inline-grid;
+		justify-items: start;
 		max-width: 167px;
+
+		.truncate-container {
+			max-width: 100%;
+		}
 	}
 
 	.node-label {
