@@ -197,17 +197,16 @@ const BaseActionsInfo = ({
 						id="execution-type"
 						onChange={({target}) => {
 							setExecutionType(target.value);
-						}}
-						onClickCapture={() =>
+
 							updateActionInfo({
 								description,
-								executionType,
+								executionType: target.value,
 								name,
 								priority,
 								script,
 								scriptLanguage,
-							})
-						}
+							});
+						}}
 					>
 						{executionTypeOptions &&
 							executionTypeOptions.map((item) => (

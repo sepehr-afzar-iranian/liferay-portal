@@ -16,10 +16,10 @@ const TimerSourceCode = () => {
 		setSelectedItem,
 	} = useContext(DiagramBuilderContext);
 
-	const scriptSourceCode =
+	const {script: scriptSourceCode, scriptLanguage = [DEFAULT_LANGUAGE]} =
 		selectedItem.data.taskTimers?.reassignments?.[
 			scriptedReassignmentTimerIndex
-		]?.script;
+		] || {};
 
 	const updateTimer = (value) => {
 		if (value.trim() !== '') {
@@ -35,7 +35,7 @@ const TimerSourceCode = () => {
 									return {
 										assignmentType: ['scriptedAssignment'],
 										script: [value],
-										scriptLanguage: [DEFAULT_LANGUAGE],
+										scriptLanguage,
 									};
 								}
 								else {
@@ -51,6 +51,7 @@ const TimerSourceCode = () => {
 
 	return (
 		<BaseSourceCode
+			scriptLanguage={scriptLanguage}
 			scriptSourceCode={scriptSourceCode}
 			updateSelectedItem={updateTimer}
 		/>

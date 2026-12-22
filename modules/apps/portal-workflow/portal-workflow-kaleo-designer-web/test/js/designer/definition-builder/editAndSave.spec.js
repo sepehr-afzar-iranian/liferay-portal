@@ -4,7 +4,7 @@
  */
 
 import '@testing-library/jest-dom/extend-expect';
-import {cleanup, fireEvent} from '@testing-library/react';
+import {act, cleanup, fireEvent, wait} from '@testing-library/react';
 import fs from 'fs';
 import path from 'path';
 
@@ -887,5 +887,181 @@ describe('Editing in the diagram and saving should', () => {
 		expect(canonical(new XMLSerializer().serializeToString(doc))).toEqual(
 			canonical(content)
 		);
+	});
+
+	describe('for scripts', () => {
+		const LANGUAGE = 'script-language';
+
+		const script = (tag, language) =>
+			`<${tag}><script>run</script><script-language>${language}</script-language></${tag}>`;
+
+		const openTimer = async () => {
+			await renderDesigner({
+				content: timer(
+					`<reassignments>${script(
+						'scripted-assignment',
+						'java'
+					)}</reassignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		const typeCode = async (code) => {
+			act(() => {
+				const editor = $('.CodeMirror').CodeMirror;
+
+				editor.replaceRange(code, {ch: 0, line: 0});
+			});
+
+			await flush();
+		};
+
+		it('keep the designer when the language is picked after the script was deleted', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${script(
+						'scripted-assignment',
+						'groovy'
+					)}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click($('.current-node-data-area .trash-button'));
+			await type($('#script-language'), 'java');
+			await click(getButton('ADD-SOURCE-CODE'));
+			await typeCode('x');
+
+			const doc = await save();
+
+			expect(texts(doc, 'scripted-assignment > script')).toEqual(['x']);
+			expect(texts(doc, `scripted-assignment > ${LANGUAGE}`)).toEqual([
+				'java',
+			]);
+		});
+
+		it('keep and show the language of an edited timer reassignment', async () => {
+			await openTimer();
+
+			expect($('.sidebar').textContent).toContain('source-code (Java)');
+
+			await click(getButton('script'));
+			await typeCode('x');
+
+			const doc = await save();
+
+			expect(texts(doc, 'reassignments script')).toEqual(['xrun']);
+			expect(texts(doc, `reassignments ${LANGUAGE}`)).toEqual(['java']);
+		});
+
+		it('delete the script of a timer reassignment, and let it be written again', async () => {
+			await openTimer();
+
+			await click($('.current-node-data-area .trash-button'));
+
+			expect(getButton('script')).toBeFalsy();
+
+			await click(getButton('ADD-SOURCE-CODE'));
+
+			expect($('.CodeMirror').CodeMirror.getValue()).toBe('');
+
+			await typeCode('x');
+
+			expect(texts(await save(), 'reassignments script')).toEqual(['x']);
+		});
+
+		it('leave out a timer whose only reassignment script was deleted', async () => {
+			await openTimer();
+
+			await click($('.current-node-data-area .trash-button'));
+
+			expect(texts(await save(), 'task-timers')).toEqual([]);
+		});
+
+		it('open scripts in the mode of their language, not as XML', async () => {
+			await openTimer();
+			await click(getButton('script'));
+
+			const editor = $('.CodeMirror').CodeMirror;
+
+			expect(editor.getOption('mode')).toBe('text/x-groovy');
+			expect(editor.getOption('autoCloseTags')).toBe(false);
+		});
+
+		it('post the language of a condition picked without a click', async () => {
+			await renderDesigner({
+				content: getDefinition(ASSIGNED)
+					.replace('<task>', '<condition>')
+					.replace('</task>', '</condition>')
+					.replace(
+						ASSIGNED,
+						'<script>run</script><script-language>groovy</script-language>'
+					),
+			});
+
+			await clickNode('Review');
+			await type($('#script-language'), 'java');
+
+			expect(texts(await save(), `condition > ${LANGUAGE}`)).toEqual([
+				'java',
+			]);
+		});
+
+		it('post the execution type of an action picked without a click', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<actions>${getAction('a0')}</actions>${ASSIGNED}`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('a0'));
+			await type($('#execution-type'), 'onExit');
+
+			expect(texts(await save(), 'execution-type')).toEqual(['onExit']);
+		});
+	});
+
+	describe('for default transitions', () => {
+		const TWO = getDefinition(ASSIGNED).replace(
+			'<transition><name>done</name><target>finish</target><default>true</default></transition>',
+			`<transition><name>done</name><target>finish</target><default>true</default></transition>
+			<transition><name>again</name><target>begin</target><default>false</default></transition>`
+		);
+
+		beforeEach(mockNodeSize);
+
+		const getDefaults = (doc) => texts(doc, 'task transition > default');
+
+		it('make another one the default when the default is deleted', async () => {
+			await renderDesigner({content: TWO});
+
+			await clickEdge('done');
+			await click($('.sidebar-header .trash-button'));
+			await wait(() => expect($('.modal .btn-danger')).toBeTruthy());
+			await click($('.modal .btn-danger'));
+
+			expect(getDefaults(await save())).toEqual(['true']);
+		});
+
+		it('not switch off the only default, but let another one take over', async () => {
+			await renderDesigner({content: TWO});
+
+			await clickEdge('done');
+
+			expect($('#toggleDefault').disabled).toBe(true);
+
+			await clickEdge('again');
+
+			expect($('#toggleDefault').disabled).toBe(false);
+
+			await click($('#toggleDefault'));
+
+			expect(getDefaults(await save())).toEqual(['false', 'true']);
+		});
 	});
 });

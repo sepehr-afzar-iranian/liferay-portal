@@ -61,6 +61,7 @@ const ScriptedAssignment = ({setContentName}) => {
 								...previous.data,
 								assignments: {
 									...previous.data.assignments,
+									assignmentType: ['scriptedAssignment'],
 									scriptLanguage: [target.value],
 								},
 							},

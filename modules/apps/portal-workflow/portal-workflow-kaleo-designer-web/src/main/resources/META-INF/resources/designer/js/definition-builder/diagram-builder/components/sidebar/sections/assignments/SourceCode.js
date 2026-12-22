@@ -33,6 +33,7 @@ const SourceCode = () => {
 
 	return (
 		<BaseSourceCode
+			scriptLanguage={scriptLanguage}
 			scriptSourceCode={scriptSourceCode}
 			updateSelectedItem={updateSelectedItem}
 		/>

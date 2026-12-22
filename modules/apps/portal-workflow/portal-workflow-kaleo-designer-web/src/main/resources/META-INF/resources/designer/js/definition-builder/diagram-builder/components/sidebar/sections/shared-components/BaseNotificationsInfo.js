@@ -44,7 +44,7 @@ const BaseNotificationsInfo = ({
 	deleteSection,
 	executionType,
 	executionTypeOptions,
-	handleClickCapture,
+	onScriptLanguageChange,
 	hasUnlistedNotificationTypes,
 	identifier,
 	internalSections,
@@ -338,7 +338,7 @@ const BaseNotificationsInfo = ({
 									defaultScriptLanguage={
 										defaultScriptLanguage
 									}
-									handleClickCapture={handleClickCapture}
+									onScriptLanguageChange={onScriptLanguageChange}
 									index={index}
 									inputValue={defaultScript}
 									key={`section-${identifier}`}
@@ -406,7 +406,7 @@ BaseNotificationsInfo.propTypes = {
 	deleteSection: PropTypes.func,
 	executionType: PropTypes.string,
 	executionTypeOptions: PropTypes.array,
-	handleClickCapture: PropTypes.func,
+	onScriptLanguageChange: PropTypes.func,
 	hasUnlistedNotificationTypes: PropTypes.bool,
 	identifier: PropTypes.string,
 	internalSections: PropTypes.array,

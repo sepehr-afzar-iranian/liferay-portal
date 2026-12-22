@@ -133,9 +133,17 @@ DeserializeUtil.prototype = {
 				const transitions = node.transitions;
 
 				if (transitions) {
-					let hasDefaultEdge = transitions?.find(
-						(transition) => transition?.default === 'true'
-					);
+
+					// Like the engine: a missing <default> means true, and the
+					// last of several default transitions is followed.
+
+					const followedTransition = transitions
+						.filter(
+							(transition) =>
+								!transition.default ||
+								transition.default === 'true'
+						)
+						.pop();
 
 					const transitionsNames = [];
 
@@ -159,9 +167,8 @@ DeserializeUtil.prototype = {
 							transitionsNames.push(transitionName);
 						}
 						const defaultEdge =
-							transition?.default === 'true' || !hasDefaultEdge
-								? true
-								: false;
+							transition.default === 'true' ||
+							transition === followedTransition;
 
 						elements.push({
 							arrowHeadType: 'arrowclosed',
@@ -174,10 +181,6 @@ DeserializeUtil.prototype = {
 							target: transition.target,
 							type: 'transition',
 						});
-
-						if (defaultEdge && !hasDefaultEdge) {
-							hasDefaultEdge = true;
-						}
 					});
 				}
 			});

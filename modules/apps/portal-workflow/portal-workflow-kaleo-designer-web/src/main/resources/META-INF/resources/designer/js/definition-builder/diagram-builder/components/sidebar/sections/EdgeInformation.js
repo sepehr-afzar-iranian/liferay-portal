@@ -27,16 +27,17 @@ export default function EdgeInformation({errors, setErrors}) {
 		selectedItem?.data.name ?? ''
 	);
 
+	const hasOtherDefaultEdge = elements.some(
+		(element) =>
+			isEdge(element) &&
+			element.id !== selectedItem?.id &&
+			element.source === selectedItem?.source &&
+			element.data.defaultEdge
+	);
+
 	const onToggleDefault = (defaultEdge) => {
 		if (defaultEdge) {
-			const replacesDefaultEdge = elements.some(
-				(element) =>
-					isEdge(element) &&
-					element.source === selectedItem.source &&
-					element.data.defaultEdge
-			);
-
-			if (replacesDefaultEdge) {
+			if (hasOtherDefaultEdge) {
 				openToast({
 					message: Liferay.Language.get(
 						'your-workflow-may-have-changed-because-the-default-was-changed'
@@ -158,6 +159,10 @@ export default function EdgeInformation({errors, setErrors}) {
 
 					<div>
 						<ClayToggle
+							disabled={
+								selectedItem?.data?.defaultEdge &&
+								!hasOtherDefaultEdge
+							}
 							id="toggleDefault"
 							label={
 								selectedItem?.data?.defaultEdge

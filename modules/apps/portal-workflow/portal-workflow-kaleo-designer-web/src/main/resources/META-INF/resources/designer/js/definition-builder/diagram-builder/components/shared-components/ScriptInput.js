@@ -23,8 +23,8 @@ export const scriptLanguageOptions = [
 
 const ScriptInput = ({
 	defaultScriptLanguage,
-	handleClickCapture,
 	inputValue,
+	onScriptLanguageChange,
 	updateSelectedItem,
 }) => {
 	const [script, setScript] = useState(inputValue);
@@ -44,8 +44,8 @@ const ScriptInput = ({
 				id="script-language"
 				onChange={({target}) => {
 					setScriptLanguage(target.value);
+					onScriptLanguageChange(target.value);
 				}}
-				onClickCapture={() => handleClickCapture(scriptLanguage)}
 			>
 				{scriptLanguageOptions.map((item) => (
 					<ClaySelect.Option
@@ -81,5 +81,6 @@ export default ScriptInput;
 
 ScriptInput.propTypes = {
 	inputValue: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
+	onScriptLanguageChange: PropTypes.func,
 	updateSelectedItem: PropTypes.func,
 };

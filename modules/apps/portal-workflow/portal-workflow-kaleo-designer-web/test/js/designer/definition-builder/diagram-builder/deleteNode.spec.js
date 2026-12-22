@@ -74,4 +74,26 @@ describe('deletingNodeRemovesItsTransitions', () => {
 			'c-a',
 		]);
 	});
+
+	it('makes another transition the default when the target of the default goes', () => {
+		const deserializeUtil = new DeserializeUtil(xml);
+		const elements = deserializeUtil.getElements();
+
+		const remaining = removeNode(elements, 'approved');
+
+		expect(
+			remaining
+				.filter((element) => element.source === 'review')
+				.map(({data}) => [data.name, data.defaultEdge])
+		).toEqual([['reject', true]]);
+
+		const serialized = serializeDefinition(
+			xmlNamespace,
+			deserializeUtil.getMetadata(),
+			remaining.filter((element) => element.type !== 'transition'),
+			remaining.filter((element) => element.type === 'transition')
+		);
+
+		expect(findUnsupportedContent(serialized)).toEqual([]);
+	});
 });

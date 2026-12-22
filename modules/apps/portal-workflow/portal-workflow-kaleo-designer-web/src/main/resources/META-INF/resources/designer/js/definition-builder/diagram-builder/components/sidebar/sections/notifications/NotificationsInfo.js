@@ -387,7 +387,7 @@ const NotificationsInfo = ({
 				deleteSection={deleteSection}
 				executionType={executionType}
 				executionTypeOptions={executionTypeOptions}
-				handleClickCapture={(scriptLanguage) =>
+				onScriptLanguageChange={(scriptLanguage) =>
 					updateRecipient((recipient) => ({
 						...recipient,
 						scriptLanguage: [scriptLanguage],

@@ -39,7 +39,7 @@ export default function NodeInformation({errors, setErrors}) {
 						defaultScriptLanguage={
 							selectedItem?.data.scriptLanguage
 						}
-						handleClickCapture={(scriptLanguage) =>
+						onScriptLanguageChange={(scriptLanguage) =>
 							setSelectedItem({
 								...selectedItem,
 								data: {

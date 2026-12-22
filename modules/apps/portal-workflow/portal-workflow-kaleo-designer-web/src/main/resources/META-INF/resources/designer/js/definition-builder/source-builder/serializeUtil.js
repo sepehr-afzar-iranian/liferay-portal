@@ -465,8 +465,22 @@ function appendXMLNotifications(buffer, notifications, nodeName) {
 	}
 }
 
+// The panel keeps a reassignment without a script, but the schema rejects it.
+
+function hasScriptIfNeeded(reassignment) {
+	return (
+		reassignment?.assignmentType?.[0] !== 'scriptedAssignment' ||
+		!!reassignment.script?.length
+	);
+}
+
 function appendXMLTaskTimers(buffer, taskTimers) {
-	if (taskTimers && taskTimers.name && !!taskTimers.name.length) {
+	const isWritten = (_, index) =>
+		hasScriptIfNeeded(taskTimers.reassignments[index]) ||
+		!isObjectEmpty(taskTimers.timerActions[index]) ||
+		!isObjectEmpty(taskTimers.timerNotifications[index]);
+
+	if (taskTimers?.name?.some(isWritten)) {
 		const xmlTaskTimers = XMLUtil.createObj('task-timers');
 
 		buffer.push(xmlTaskTimers.open);
@@ -481,6 +495,10 @@ function appendXMLTaskTimers(buffer, taskTimers) {
 		const xmlTaskTimer = XMLUtil.createObj('task-timer');
 
 		taskTimers.name.forEach((item, index) => {
+			if (!isWritten(item, index)) {
+				return;
+			}
+
 			buffer.push(
 				xmlTaskTimer.open,
 				createTagWithEscapedContent('name', item)
@@ -542,7 +560,7 @@ function appendXMLTaskTimers(buffer, taskTimers) {
 				buffer,
 				timerActions[index],
 				timerNotifications[index],
-				reassignments[index],
+				hasScriptIfNeeded(reassignments[index]) && reassignments[index],
 				'timer-actions',
 				'timer-action',
 				'timer-notification',

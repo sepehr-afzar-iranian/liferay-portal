@@ -59,3 +59,40 @@ describe('Deserializing transitions that share a name', () => {
 		expect(transitions).toHaveLength(5);
 	});
 });
+
+// The engine reads a missing <default> as true, and follows the last of
+// several default transitions.
+
+describe('Deserializing default transitions', () => {
+	const getDefaults = (...defaults) =>
+		getElements(`<workflow-definition>
+			<task>
+				<name>Review</name>
+				<transitions>${defaults
+					.map(
+						(value, index) =>
+							`<transition><name>t${index}</name><target>end</target>${
+								value === undefined
+									? ''
+									: `<default>${value}</default>`
+							}</transition>`
+					)
+					.join('')}</transitions>
+			</task>
+			<state><name>end</name></state>
+		</workflow-definition>`)
+			.filter(({type}) => type === 'transition')
+			.map(({data}) => data.defaultEdge);
+
+	it('Picks the one that the engine follows', () => {
+		expect(getDefaults(undefined)).toEqual([true]);
+		expect(getDefaults(undefined, undefined)).toEqual([false, true]);
+		expect(getDefaults(undefined, 'false')).toEqual([true, false]);
+		expect(getDefaults(undefined, 'true')).toEqual([false, true]);
+	});
+
+	it('Keeps every written value, so that saving changes none', () => {
+		expect(getDefaults('true', undefined)).toEqual([true, true]);
+		expect(getDefaults('false', 'false')).toEqual([false, false]);
+	});
+});

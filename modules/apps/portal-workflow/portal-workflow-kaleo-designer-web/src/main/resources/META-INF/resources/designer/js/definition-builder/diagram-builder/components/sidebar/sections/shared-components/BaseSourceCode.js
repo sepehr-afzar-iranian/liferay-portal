@@ -7,10 +7,18 @@ import React from 'react';
 
 import CodeMirrorEditor from '../../../../../shared/components/CodeMirrorEditor';
 
-const BaseSourceCode = ({scriptSourceCode, updateSelectedItem}) => {
+const BaseSourceCode = ({
+	scriptLanguage,
+	scriptSourceCode,
+	updateSelectedItem,
+}) => {
 	return (
 		<CodeMirrorEditor
-			mode="xml"
+			mode={
+				[].concat(scriptLanguage)[0] === 'javascript'
+					? 'javascript'
+					: 'groovy'
+			}
 			onChange={(value) => {
 				updateSelectedItem(value);
 			}}

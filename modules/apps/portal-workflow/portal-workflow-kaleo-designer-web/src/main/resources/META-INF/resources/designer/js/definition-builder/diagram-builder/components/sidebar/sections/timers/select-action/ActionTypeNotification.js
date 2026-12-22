@@ -310,7 +310,7 @@ const ActionTypeNotification = ({
 				actionData?.recipients?.[0]?.scriptLanguage
 			}
 			deleteSection={deleteSection}
-			handleClickCapture={(scriptLanguage) =>
+			onScriptLanguageChange={(scriptLanguage) =>
 				setActionSections((prevSections) => {
 					const updatedSections = [...prevSections];
 

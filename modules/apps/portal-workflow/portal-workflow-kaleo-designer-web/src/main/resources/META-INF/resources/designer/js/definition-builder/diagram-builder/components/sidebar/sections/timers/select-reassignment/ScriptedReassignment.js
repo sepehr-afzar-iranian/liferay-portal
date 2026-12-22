@@ -7,24 +7,39 @@ import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayLayout from '@clayui/layout';
 import React, {useContext, useEffect, useState} from 'react';
 
+import {DEFAULT_LANGUAGE} from '../../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
+import {scriptLanguageOptions} from '../../../../shared-components/ScriptInput';
 import SidebarPanel from '../../../SidebarPanel';
 
-const ScriptedReassignment = ({actionData, setContentName, timersIndex}) => {
-	const {
-		selectedItem,
-		setScriptedReassignmentTimerIndex,
-		setSelectedItem,
-	} = useContext(DiagramBuilderContext);
+const ScriptedReassignment = ({
+	actionData,
+	actionSectionsIndex,
+	setActionSections,
+	setContentName,
+	timersIndex,
+}) => {
+	const {selectedItem, setScriptedReassignmentTimerIndex} = useContext(
+		DiagramBuilderContext
+	);
 
 	const [showScriptData, setShowScriptData] = useState(
 		selectedItem?.data.taskTimers?.reassignments?.script
 	);
 
 	const addSourceButtonName = Liferay.Language.get('add-source-code');
+
+	const scriptLanguage = [].concat(
+		actionData?.scriptLanguage || DEFAULT_LANGUAGE
+	)[0];
+
+	const scriptLanguageLabel =
+		scriptLanguageOptions.find(({value}) => value === scriptLanguage)
+			?.label ?? scriptLanguage;
+
 	const panelTitle = `${Liferay.Language.get(
 		'source-code'
-	)} (${Liferay.Language.get('groovy')})`;
+	)} (${scriptLanguageLabel})`;
 
 	const goToEditor = (timersIndex) => {
 		setContentName('scripted-reassignment');
@@ -32,15 +47,13 @@ const ScriptedReassignment = ({actionData, setContentName, timersIndex}) => {
 	};
 
 	const deleteScript = () => {
-		setSelectedItem((previous) => {
-			return {
-				...previous,
-				data: {
-					...previous.data,
-					reassignments: null,
-				},
-			};
-		});
+		setActionSections((currentSections) =>
+			currentSections.map((section, index) =>
+				index === actionSectionsIndex
+					? {...section, script: undefined}
+					: section
+			)
+		);
 	};
 
 	useEffect(() => {
