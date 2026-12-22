@@ -33,4 +33,14 @@ repositories {
 	maven {
 		url System.properties["repository.url"] ?: "https://repository-cdn.liferay.com/nexus/content/groups/public"
 	}
+
+	// Liferay's repository often lacks grolifant, which gradletest needs
+
+	maven {
+		content {
+			includeGroup "org.ysb33r.gradle"
+		}
+
+		url "https://repo.grails.org/grails/core"
+	}
 }
