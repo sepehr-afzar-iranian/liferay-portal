@@ -17,12 +17,16 @@ const RoleType = (props) => {
 			...previousItem,
 			data: {
 				...previousItem.data,
-				assignments: {
-					assignmentType: ['roleType'],
-					autoCreate: values.map(({autoCreate}) => autoCreate),
-					roleName: values.map(({roleName}) => roleName),
-					roleType: values.map(({roleType}) => roleType),
-				},
+				assignments: values.some(({roleName}) => roleName)
+					? {
+							assignmentType: ['roleType'],
+							autoCreate: values.map(
+								({autoCreate}) => autoCreate
+							),
+							roleName: values.map(({roleName}) => roleName),
+							roleType: values.map(({roleType}) => roleType),
+					  }
+					: null,
 			},
 		}));
 	};

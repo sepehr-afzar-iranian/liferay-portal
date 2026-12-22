@@ -4,8 +4,9 @@
  */
 
 import ClayForm, {ClaySelect} from '@clayui/form';
-import React from 'react';
+import React, {useContext} from 'react';
 
+import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
 import SidebarPanel from '../../../SidebarPanel';
 import HelpIcon from '../../shared-components/HelpIcon';
 
@@ -37,6 +38,8 @@ const options = [
 ];
 
 const SelectAssignment = ({section, setSection, setSections}) => {
+	const {setSelectedItem} = useContext(DiagramBuilderContext);
+
 	return (
 		<>
 			<SidebarPanel
@@ -60,6 +63,13 @@ const SelectAssignment = ({section, setSection, setSections}) => {
 						onChange={(event) => {
 							setSection(event.target.value);
 							setSections([{identifier: `${Date.now()}-0`}]);
+
+							// The new type stores its own once it is filled in.
+
+							setSelectedItem((previousItem) => ({
+								...previousItem,
+								data: {...previousItem.data, assignments: null},
+							}));
 						}}
 					>
 						{options.map((item) => (

@@ -5,9 +5,8 @@
 
 import ClayForm, {ClayInput} from '@clayui/form';
 import ClayIcon from '@clayui/icon';
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useState} from 'react';
 
-import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
 import SidebarPanel from '../../../SidebarPanel';
 
 const ResourceActions = ({
@@ -15,8 +14,9 @@ const ResourceActions = ({
 	actionSectionsIndex,
 	setActionSections,
 }) => {
-	const {selectedItem} = useContext(DiagramBuilderContext);
-	const [resourceActions, setResourceActions] = useState('');
+	const [resourceActions, setResourceActions] = useState(
+		actionData.resourceAction || ''
+	);
 
 	const onChange = ({target: {value}}) => {
 		setActionSections((currentSections) => {
@@ -30,15 +30,6 @@ const ResourceActions = ({
 		});
 		setResourceActions(value);
 	};
-
-	useEffect(() => {
-		setResourceActions(selectedItem.data.assignments?.resourceAction || '');
-		if (actionData.resourceAction) {
-			setResourceActions(actionData.resourceAction);
-		}
-
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
 
 	return (
 		<SidebarPanel panelTitle={Liferay.Language.get('resource-actions')}>

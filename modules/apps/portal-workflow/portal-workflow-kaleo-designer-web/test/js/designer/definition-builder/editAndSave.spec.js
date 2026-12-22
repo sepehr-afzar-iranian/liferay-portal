@@ -1217,6 +1217,73 @@ describe('Editing in the diagram and saving should', () => {
 			expect(await assignments()).toEqual([]);
 		});
 
+		it('when the only role type is deleted next to an empty section', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					'<assignments><roles><role><role-type>site</role-type><name>Boss</name></role></roles></assignments>'
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click(getButton('new-section'));
+			await click($('.sidebar-body .delete-button'));
+
+			expect(await assignments()).toEqual([]);
+		});
+
+		[
+			'resourceActions',
+			'roleId',
+			'roleType',
+			'scriptedAssignment',
+			'user',
+		].forEach((assignmentType) => {
+			it(`when ${assignmentType} is picked for an unassigned task but not filled in`, async () => {
+				await renderDesigner({content: getDefinition('')});
+
+				await clickNode('Review');
+				await click(document.querySelector('[title="new-assignment"]'));
+				await type($('#assignment-type'), assignmentType);
+
+				expect(await assignments()).toEqual([]);
+			});
+
+			it(`when a role is changed to ${assignmentType} but not filled in`, async () => {
+				await renderDesigner({
+					content: getDefinition(
+						`<assignments>${roleId(10)}</assignments>`
+					),
+				});
+
+				await clickNode('Review');
+				await click($('.current-node-data-area button'));
+				await type($('#assignment-type'), assignmentType);
+
+				expect(await assignments()).toEqual([]);
+			});
+		});
+
+		it('unless the asset creator is picked', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${roleId(10)}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await type($('#assignment-type'), 'user');
+			await type($('#assignment-type'), 'assetCreator');
+
+			const doc = await save();
+
+			expect(
+				doc.querySelectorAll('task > assignments > user')
+			).toHaveLength(1);
+			expect(doc.querySelectorAll('task role')).toHaveLength(0);
+		});
+
 		['resourceActions', 'roleType', 'user'].forEach((reassignmentType) => {
 			it(`when a timer reassignment by ${reassignmentType} is unfinished`, async () => {
 				await renderDesigner({
@@ -1231,6 +1298,44 @@ describe('Editing in the diagram and saving should', () => {
 
 				expect(texts(await save(), 'task-timers')).toEqual([]);
 			});
+		});
+	});
+
+	describe('for the resource actions of a timer', () => {
+		const resourceAction = (name) =>
+			`<resource-actions><resource-action>${name}</resource-action></resource-actions>`;
+
+		const openTimer = async (reassignment) => {
+			await renderDesigner({
+				content: timer(
+					`<reassignments>${reassignment}</reassignments>`
+				).replace(
+					ASSIGNED,
+					`<assignments>${resourceAction('UPDATE')}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		it('not show those of the task, and store what is typed', async () => {
+			await openTimer(roleId(10));
+			await type($('#reassignment-type'), 'resourceActions');
+
+			expect($('#resource-actions')).toHaveValue('');
+
+			await type($('#resource-actions'), 'DELETE');
+
+			expect(
+				texts(await save(), 'reassignments resource-action')
+			).toEqual(['DELETE']);
+		});
+
+		it('show the stored ones', async () => {
+			await openTimer(resourceAction('VIEW'));
+
+			expect($('#resource-actions')).toHaveValue('VIEW');
 		});
 	});
 
