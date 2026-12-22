@@ -8,7 +8,7 @@
 
 **Tech Stack:** Java 8 / OSGi DS, JSP, React 16.12, Clay 3.x (7.3 versions), react-flow-renderer 9.7.0, dagre 0.8.2, CodeMirror 5, Jest via liferay-npm-scripts.
 
-**Spec:** `docs/superpowers/specs/2026-12-21-workflow-visual-designer-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-21-workflow-visual-designer-design.markdown`
 
 **Names used below:**
 - `NEW` = `modules/apps/portal-workflow/portal-workflow-kaleo-designer-web`

@@ -16,14 +16,6 @@
 
 <%@ include file="/definition/init.jsp" %>
 
-<%@ page import="com.liferay.portal.kernel.util.HashMapBuilder" %><%@
-page import="com.liferay.portal.kernel.util.LocaleUtil" %><%@
-page import="com.liferay.portal.kernel.util.LocalizationUtil" %>
-
-<%@ page import="java.util.HashMap" %><%@
-page import="java.util.Locale" %><%@
-page import="java.util.Map" %>
-
 <%
 String randomNamespace = StringUtil.randomId() + StringPool.UNDERLINE;
 
@@ -63,7 +55,9 @@ for (String languageId : languageIds) {
 }
 
 if (!titlesPosted && (workflowDefinition != null)) {
-	for (Map.Entry<Locale, String> entry : LocalizationUtil.getLocalizationMap(workflowDefinition.getTitle()).entrySet()) {
+	Map<Locale, String> titleMap = LocalizationUtil.getLocalizationMap(workflowDefinition.getTitle());
+
+	for (Map.Entry<Locale, String> entry : titleMap.entrySet()) {
 		translations.put(LanguageUtil.getLanguageId(entry.getKey()), entry.getValue());
 	}
 
