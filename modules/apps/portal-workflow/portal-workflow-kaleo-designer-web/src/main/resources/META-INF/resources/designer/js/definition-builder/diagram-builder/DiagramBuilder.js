@@ -63,8 +63,7 @@ export default function DiagramBuilder({content, readOnly = false}) {
 	const [selectedTransitionNewName, setSelectedTransitionNewName] =
 		useState(null);
 	const [defaultPosition, setDefaultPosition] = useState(null);
-	const [scriptedReassignmentTimerIndex, setScriptedReassignmentTimerIndex] =
-		useState(null);
+	const [scriptedReassignment, setScriptedReassignment] = useState(null);
 
 	const onConnect = (params) => {
 		if (
@@ -449,13 +448,13 @@ export default function DiagramBuilder({content, readOnly = false}) {
 		collidingElements,
 		elementRectangle,
 		readOnly,
-		scriptedReassignmentTimerIndex,
+		scriptedReassignment,
 		selectedItem,
 		selectedItemNewId,
 		selectedTransitionNewName,
 		setCollidingElements,
 		setElementRectangle,
-		setScriptedReassignmentTimerIndex,
+		setScriptedReassignment,
 		setSelectedItem,
 		setSelectedItemNewId,
 		setSelectedTransitionNewName,

@@ -18,7 +18,7 @@ const isFinished = ({actionType, assignmentType, name, roleId}) =>
 		? assignmentType !== 'roleId' || Boolean(roleId)
 		: name !== undefined;
 
-const Timers = ({setContentName, setErrors}) => {
+const Timers = ({sections, setContentName, setErrors}) => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
 	const [timerSections, setTimerSections] = useState([
 		{identifier: `${Date.now()}-0`},
@@ -461,24 +461,28 @@ const Timers = ({setContentName, setErrors}) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	return timerSections.map((timerData, index) => (
-		<Timer
-			description={timerData.description}
-			duration={timerData.duration}
-			durationScale={timerData.durationScale}
-			key={`section-${timerData.identifier}`}
-			name={timerData.name}
-			recurrence={timerData.recurrence}
-			recurrenceScale={timerData.recurrenceScale}
-			sectionsLength={timerSections?.length}
-			setContentName={setContentName}
-			setErrors={setErrors}
-			setTimerSections={setTimerSections}
-			timerActions={timerData.timerActions}
-			timerIdentifier={timerData.identifier}
-			timersIndex={index}
-		/>
-	));
+	return (
+		<div hidden={sections.includes('timerSourceCode')}>
+			{timerSections.map((timerData, index) => (
+				<Timer
+					description={timerData.description}
+					duration={timerData.duration}
+					durationScale={timerData.durationScale}
+					key={`section-${timerData.identifier}`}
+					name={timerData.name}
+					recurrence={timerData.recurrence}
+					recurrenceScale={timerData.recurrenceScale}
+					sectionsLength={timerSections?.length}
+					setContentName={setContentName}
+					setErrors={setErrors}
+					setTimerSections={setTimerSections}
+					timerActions={timerData.timerActions}
+					timerIdentifier={timerData.identifier}
+					timersIndex={index}
+				/>
+			))}
+		</div>
+	);
 };
 
 export default Timers;

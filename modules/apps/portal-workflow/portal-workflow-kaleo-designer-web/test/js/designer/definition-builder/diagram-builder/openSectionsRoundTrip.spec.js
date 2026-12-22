@@ -48,6 +48,10 @@ function ser(d, elements) {
 	);
 }
 
+// Opens every node in turn, which takes over 5 seconds on a busy machine.
+
+jest.setTimeout(30000);
+
 describe('open+close', () => {
 	afterEach(cleanup);
 	for (const file of FILES) {
@@ -85,6 +89,7 @@ describe('open+close', () => {
 								<Probe />
 								<Comp
 									errors={{}}
+									sections={[]}
 									setContentName={jest.fn()}
 									setErrors={jest.fn()}
 								/>

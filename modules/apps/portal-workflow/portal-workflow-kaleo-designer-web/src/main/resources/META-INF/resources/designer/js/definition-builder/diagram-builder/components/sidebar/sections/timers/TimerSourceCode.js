@@ -5,55 +5,30 @@
 
 import React, {useContext} from 'react';
 
-import {DEFAULT_LANGUAGE} from '../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
 import BaseSourceCode from '../shared-components/BaseSourceCode';
 
 const TimerSourceCode = () => {
-	const {
-		scriptedReassignmentTimerIndex,
-		selectedItem,
-		setSelectedItem,
-	} = useContext(DiagramBuilderContext);
+	const {scriptedReassignment, setScriptedReassignment} = useContext(
+		DiagramBuilderContext
+	);
 
-	const {script: scriptSourceCode, scriptLanguage = [DEFAULT_LANGUAGE]} =
-		selectedItem.data.taskTimers?.reassignments?.[
-			scriptedReassignmentTimerIndex
-		] || {};
-
-	const updateTimer = (value) => {
-		if (value.trim() !== '') {
-			setSelectedItem((previousValue) => ({
-				...previousValue,
-				data: {
-					...previousValue.data,
-					taskTimers: {
-						...previousValue.data.taskTimers,
-						reassignments: previousValue.data.taskTimers.reassignments.map(
-							(reassignment, index) => {
-								if (index === scriptedReassignmentTimerIndex) {
-									return {
-										assignmentType: ['scriptedAssignment'],
-										script: [value],
-										scriptLanguage,
-									};
-								}
-								else {
-									return reassignment;
-								}
-							}
-						),
-					},
-				},
-			}));
-		}
-	};
+	const {script, scriptLanguage, updateScript} = scriptedReassignment;
 
 	return (
 		<BaseSourceCode
 			scriptLanguage={scriptLanguage}
-			scriptSourceCode={scriptSourceCode}
-			updateSelectedItem={updateTimer}
+			scriptSourceCode={script}
+			updateSelectedItem={(value) => {
+				if (value.trim() !== '') {
+					setScriptedReassignment((previous) => ({
+						...previous,
+						script: [value],
+					}));
+
+					updateScript([value]);
+				}
+			}}
 		/>
 	);
 };

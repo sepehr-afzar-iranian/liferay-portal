@@ -17,9 +17,8 @@ const ScriptedReassignment = ({
 	actionSectionsIndex,
 	setActionSections,
 	setContentName,
-	timersIndex,
 }) => {
-	const {selectedItem, setScriptedReassignmentTimerIndex} = useContext(
+	const {selectedItem, setScriptedReassignment} = useContext(
 		DiagramBuilderContext
 	);
 
@@ -41,19 +40,21 @@ const ScriptedReassignment = ({
 		'source-code'
 	)} (${scriptLanguageLabel})`;
 
-	const goToEditor = (timersIndex) => {
-		setContentName('scripted-reassignment');
-		setScriptedReassignmentTimerIndex(timersIndex);
-	};
-
-	const deleteScript = () => {
+	const updateScript = (script) => {
 		setActionSections((currentSections) =>
 			currentSections.map((section, index) =>
-				index === actionSectionsIndex
-					? {...section, script: undefined}
-					: section
+				index === actionSectionsIndex ? {...section, script} : section
 			)
 		);
+	};
+
+	const goToEditor = () => {
+		setScriptedReassignment({
+			script: actionData?.script,
+			scriptLanguage,
+			updateScript,
+		});
+		setContentName('scripted-reassignment');
 	};
 
 	useEffect(() => {
@@ -71,7 +72,7 @@ const ScriptedReassignment = ({
 						<ClayButton
 							className="link-secondary text-decoration-underline truncate-container"
 							displayType="unstyled"
-							onClick={() => goToEditor(timersIndex)}
+							onClick={goToEditor}
 						>
 							<span>{Liferay.Language.get('script')}</span>
 						</ClayButton>
@@ -79,16 +80,13 @@ const ScriptedReassignment = ({
 						<ClayButtonWithIcon
 							className="delete-button text-secondary trash-button"
 							displayType="unstyled"
-							onClick={deleteScript}
+							onClick={() => updateScript(undefined)}
 							symbol="trash"
 						/>
 					</ClayLayout.Row>
 				</ClayLayout.ContentCol>
 			) : (
-				<ClayButton
-					displayType="secondary"
-					onClick={() => goToEditor(timersIndex)}
-				>
+				<ClayButton displayType="secondary" onClick={goToEditor}>
 					{addSourceButtonName.toUpperCase()}
 				</ClayButton>
 			)}

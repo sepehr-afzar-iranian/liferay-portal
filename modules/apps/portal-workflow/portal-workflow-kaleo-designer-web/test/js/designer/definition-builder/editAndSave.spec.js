@@ -982,6 +982,151 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(await save(), 'task-timers')).toEqual([]);
 		});
 
+		it('not assign the task to the creator while a script is missing', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${roleId(10)}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await type($('#assignment-type'), 'scriptedAssignment');
+			await type($('#script-language'), 'java');
+
+			const doc = await save();
+
+			expect(texts(doc, 'task > name')).toEqual(['Review']);
+			expect(texts(doc, 'task > assignments')).toEqual([]);
+		});
+
+		it('not assign the task to the creator after its script was deleted', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${script(
+						'scripted-assignment',
+						'groovy'
+					)}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click($('.current-node-data-area .trash-button'));
+			await type($('#script-language'), 'java');
+
+			expect(texts(await save(), 'task > assignments')).toEqual([]);
+		});
+
+		it('leave out a recipient whose script is missing', async () => {
+			await renderDesigner({
+				content: notify({name: 'one', recipients: ''}),
+			});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'scriptedRecipient');
+			await type($('#script-language'), 'java');
+
+			const doc = await save();
+
+			expect(texts(doc, 'notification > name')).toEqual(['one']);
+			expect(texts(doc, 'recipients')).toEqual([]);
+		});
+
+		it('leave out a timer recipient whose script is missing', async () => {
+			await renderDesigner({
+				content: timer(
+					getNotification({name: 'one', recipients: ''})
+						.replace(/<(\/?)notification>/g, '<$1timer-notification>')
+						.replace(/<execution-type>.*<\/execution-type>/, '')
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#recipient-type'), 'scriptedRecipient');
+			await type($('#script-language'), 'java');
+
+			const doc = await save();
+
+			expect(texts(doc, 'timer-notification > name')).toEqual(['one']);
+			expect(texts(doc, 'recipients')).toEqual([]);
+		});
+
+		const addScriptedTimer = async (index) => {
+			await type(byId('action-type')[index], 'reassignments');
+			await type(
+				byId('reassignment-type')[index],
+				'scriptedReassignment'
+			);
+		};
+
+		const addSourceCode = async (index, code) => {
+			await click(
+				Array.from(document.querySelectorAll('button')).filter(
+					({textContent}) => textContent === 'ADD-SOURCE-CODE'
+				)[index]
+			);
+			await typeCode(code);
+			await click($('.sidebar-header button'));
+		};
+
+		const setDuration = (index, value) =>
+			type(document.querySelectorAll('[type="number"]')[index], value);
+
+		it('keep a timer script that is written before the duration', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			await clickNode('Review');
+			await click(
+				Array.from(
+					document.querySelectorAll('.sidebar-body button')
+				).pop()
+			);
+			await addScriptedTimer(0);
+			await addSourceCode(0, 'x');
+			await setDuration(0, '2');
+
+			expect(texts(await save(), 'reassignments script')).toEqual(['x']);
+		});
+
+		it('keep a new timer script next to a finished timer', async () => {
+			await openTimer();
+
+			await click(getButton('new-timer'));
+			await addScriptedTimer(1);
+			await addSourceCode(0, 'x');
+			await setDuration(1, '2');
+
+			expect(texts(await save(), 'reassignments script')).toEqual([
+				'run',
+				'x',
+			]);
+		});
+
+		it('keep the script of a finished timer apart from that of an unfinished one before it', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			await clickNode('Review');
+			await click(
+				Array.from(
+					document.querySelectorAll('.sidebar-body button')
+				).pop()
+			);
+			await addScriptedTimer(0);
+			await click(getButton('new-timer'));
+			await addScriptedTimer(1);
+			await setDuration(1, '2');
+			await addSourceCode(1, 'second');
+			await addSourceCode(0, 'first');
+			await setDuration(0, '1');
+
+			expect(texts(await save(), 'reassignments script')).toEqual([
+				'first',
+				'second',
+			]);
+		});
+
 		it('open scripts in the mode of their language, not as XML', async () => {
 			await openTimer();
 			await click(getButton('script'));

@@ -90,7 +90,10 @@ export const contents = {
 	},
 	'scripted-reassignment': {
 		backButton: (setContentName) => () => setContentName('timers'),
-		sections: ['timerSourceCode'],
+
+		// The timers stay mounted, but hidden, as they hold the script.
+
+		sections: ['timers', 'timerSourceCode'],
 		showDeleteButton: false,
 		title: Liferay.Language.get('scripted-reassignment'),
 	},

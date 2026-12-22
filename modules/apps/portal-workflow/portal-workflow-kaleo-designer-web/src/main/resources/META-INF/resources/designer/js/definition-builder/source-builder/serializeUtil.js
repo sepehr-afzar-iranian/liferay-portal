@@ -158,6 +158,16 @@ function appendXMLAssignments(
 
 		const assignmentType = Array.from(dataAssignments.assignmentType)[0];
 
+		// An empty <user /> would assign the task to the creator. Without
+		// <assignments>, publishing is rejected until there is a script.
+
+		if (
+			assignmentType === 'scriptedAssignment' &&
+			!dataAssignments.script?.length
+		) {
+			return;
+		}
+
 		const xmlAssignments = XMLUtil.createObj(
 			wrapperNodeName || 'assignments',
 			wrapperNodeAttrs
@@ -245,10 +255,7 @@ function appendXMLAssignments(
 
 			buffer.push(xmlRoles.close);
 		}
-		else if (
-			assignmentType === 'scriptedAssignment' &&
-			dataAssignments.script?.length
-		) {
+		else if (assignmentType === 'scriptedAssignment') {
 			const xmlScriptedAssignment =
 				XMLUtil.createObj('scriptedAssignment');
 
@@ -372,7 +379,9 @@ function appendXMLRecipients(buffer, recipients) {
 		recipientsAttrs.receptionType = recipients.receptionType;
 	}
 
-	if (isObject(recipients) && !isObjectEmpty(recipients)) {
+	// A script language alone, without a type, is an unfinished recipient.
+
+	if (recipients?.assignmentType || recipients?.[0]?.assignmentType) {
 		appendXMLAssignments(buffer, recipients, 'recipients', recipientsAttrs);
 	}
 }
