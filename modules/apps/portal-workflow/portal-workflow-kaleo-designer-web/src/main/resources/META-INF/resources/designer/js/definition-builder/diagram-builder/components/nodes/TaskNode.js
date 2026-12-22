@@ -21,7 +21,9 @@ export default function TaskNode({
 	id,
 	...otherProps
 }) {
-	if (!assignments) {
+	// Only for a new task: in others, a missing assignment is unfinished.
+
+	if (newNode && !assignments) {
 		assignments = {assignmentType: ['user']};
 	}
 

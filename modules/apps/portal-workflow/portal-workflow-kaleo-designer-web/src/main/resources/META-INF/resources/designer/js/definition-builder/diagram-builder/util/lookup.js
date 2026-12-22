@@ -17,6 +17,9 @@ export const getUserKey = (users) =>
 		users.every((user) => user[key])
 	);
 
+export const hasUser = (sections) =>
+	!!sections?.some((section) => getUserKey([section]));
+
 /**
  * Builds the user reference stored on an assignment or a recipient. Sections
  * without a user are left out; with no user at all it is the asset creator.

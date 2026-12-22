@@ -7,16 +7,25 @@ import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DEFAULT_LANGUAGE} from '../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
-import {toUserReference} from '../../../../util/lookup';
+import {hasUser, toUserReference} from '../../../../util/lookup';
 import Timer from './Timer';
 
 // Unfinished actions stay in the panel but are not stored: the schema wants a
-// name for actions and notifications, and a role ID for a role.
+// name for actions and notifications, and a role ID for a role. A reassignment
+// to nobody in particular would go to the creator or be empty.
 
-const isFinished = ({actionType, assignmentType, name, roleId}) =>
-	actionType === 'reassignments'
-		? assignmentType !== 'roleId' || Boolean(roleId)
-		: name !== undefined;
+const isReassignmentFinished = {
+	resourceActions: ({resourceAction}) => !!resourceAction?.length,
+	roleId: ({roleId}) => !!roleId,
+	roleType: ({sectionData}) =>
+		!!sectionData?.some(({roleName}) => roleName),
+	user: ({sectionData}) => hasUser(sectionData),
+};
+
+const isFinished = (action) =>
+	action.actionType === 'reassignments'
+		? isReassignmentFinished[action.assignmentType]?.(action) ?? true
+		: action.name !== undefined;
 
 const Timers = ({sections, setContentName, setErrors}) => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);

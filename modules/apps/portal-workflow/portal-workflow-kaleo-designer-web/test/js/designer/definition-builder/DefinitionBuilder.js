@@ -294,6 +294,22 @@ describe('The DefinitionBuilder component should', () => {
 		expect(getNameInput()).toHaveValue('start');
 	});
 
+	it('Assign a new task to the asset creator', async () => {
+		const submitted = spySubmit();
+
+		render(<DefinitionBuilder {...props} />);
+
+		dropNode('task', 600);
+
+		click(screen.getByText('save'));
+
+		expect(
+			Array.from(submitted[0].elements)
+				.map(({value}) => value)
+				.join()
+		).toMatch(/<assignments>\s*<user\s*\/>\s*<\/assignments>/);
+	});
+
 	it('Highlight and show the information of the selected node', async () => {
 		render(<DefinitionBuilder {...props} />);
 

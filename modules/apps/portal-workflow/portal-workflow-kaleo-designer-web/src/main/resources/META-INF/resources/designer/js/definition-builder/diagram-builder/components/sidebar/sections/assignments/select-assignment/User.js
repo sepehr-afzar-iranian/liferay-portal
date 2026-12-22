@@ -6,7 +6,7 @@
 import React, {useContext} from 'react';
 
 import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
-import {toUserReference} from '../../../../../util/lookup';
+import {hasUser, toUserReference} from '../../../../../util/lookup';
 import SidebarPanel from '../../../SidebarPanel';
 import BaseUser from '../../shared-components/BaseUser';
 
@@ -18,7 +18,7 @@ const User = (props) => {
 			...previousItem,
 			data: {
 				...previousItem.data,
-				assignments: toUserReference(values),
+				assignments: hasUser(values) ? toUserReference(values) : null,
 			},
 		}));
 	};

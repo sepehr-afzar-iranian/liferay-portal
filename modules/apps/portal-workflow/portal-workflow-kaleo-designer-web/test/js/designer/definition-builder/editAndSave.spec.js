@@ -1171,6 +1171,69 @@ describe('Editing in the diagram and saving should', () => {
 		});
 	});
 
+	describe('not make the creator the assignee', () => {
+		const assignments = async () =>
+			texts(await save(), 'task > assignments');
+
+		it('when a task without an assignment is clicked', async () => {
+			await renderDesigner({content: getDefinition('')});
+
+			await clickNode('Review');
+
+			expect(await assignments()).toEqual([]);
+		});
+
+		it('when a task is clicked again after its script was deleted', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments><scripted-assignment>
+						<script>run</script>
+						<script-language>groovy</script-language>
+					</scripted-assignment></assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click($('.current-node-data-area .trash-button'));
+			await clickNode('begin');
+			await clickNode('Review');
+
+			expect(await assignments()).toEqual([]);
+		});
+
+		it('when the only user is deleted next to an empty section', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${emails('a')}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click(getButton('new-section'));
+			await click($('.section-buttons-area .delete-button'));
+
+			expect(await assignments()).toEqual([]);
+		});
+
+		['resourceActions', 'roleType', 'user'].forEach((reassignmentType) => {
+			it(`when a timer reassignment by ${reassignmentType} is unfinished`, async () => {
+				await renderDesigner({
+					content: timer(
+						`<reassignments>${roleId(10)}</reassignments>`
+					),
+				});
+
+				await clickNode('Review');
+				await click(getButton('Duration: 1 day'));
+				await type($('#reassignment-type'), reassignmentType);
+
+				expect(texts(await save(), 'task-timers')).toEqual([]);
+			});
+		});
+	});
+
 	describe('for default transitions', () => {
 		const TWO = getDefinition(ASSIGNED).replace(
 			'<transition><name>done</name><target>finish</target><default>true</default></transition>',
