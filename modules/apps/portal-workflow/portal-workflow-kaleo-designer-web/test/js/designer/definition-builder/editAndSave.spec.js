@@ -71,6 +71,9 @@ const ASSIGNED = '<assignments><user /></assignments>';
 
 const roleId = (id) => `<roles><role><role-id>${id}</role-id></role></roles>`;
 
+const BOSS =
+	'<roles><role><role-type>regular</role-type><name>Boss</name></role></roles>';
+
 const emails = (...names) =>
 	names
 		.map(
@@ -95,6 +98,29 @@ const timer = (content, blocking = '<blocking>true</blocking>') =>
 	</task-timer></task-timers>`);
 
 const byId = (id) => Array.from(document.querySelectorAll(`#${id}`));
+
+const pick = async (inputId, name) => {
+	fireEvent.focus($(`#${inputId}`));
+
+	await flush();
+
+	const item = Array.from(
+		document.querySelectorAll('.dropdown-item')
+	).find(({textContent}) => textContent === name);
+
+	fireEvent.mouseDown(item);
+
+	await click(item);
+};
+
+const timerNotify = (...notifications) =>
+	timer(
+		notifications
+			.map(getNotification)
+			.join('')
+			.replace(/<(\/?)notification>/g, '<$1timer-notification>')
+			.replace(/<execution-type>.*<\/execution-type>/g, '')
+	);
 
 const openNotifications = async (names) => {
 	await clickNode('Review');
@@ -678,20 +704,6 @@ describe('Editing in the diagram and saving should', () => {
 	// The 7.3 schema allows a role ID or a role type and name, not both.
 
 	describe('for a role picked in the designer', () => {
-		const pick = async (inputId, name) => {
-			fireEvent.focus($(`#${inputId}`));
-
-			await flush();
-
-			const item = Array.from(
-				document.querySelectorAll('.dropdown-item')
-			).find(({textContent}) => textContent === name);
-
-			fireEvent.mouseDown(item);
-
-			await click(item);
-		};
-
 		const getRole = async (parent) =>
 			Array.from(
 				(await save()).querySelector(`${parent} role`).children
@@ -1027,6 +1039,10 @@ describe('Editing in the diagram and saving should', () => {
 			await type($('#recipient-type'), 'scriptedRecipient');
 			await type($('#script-language'), 'java');
 
+			expect(getButton('save')).toBeDisabled();
+
+			await click(getButton('back'));
+
 			const doc = await save();
 
 			expect(texts(doc, 'notification > name')).toEqual(['one']);
@@ -1035,17 +1051,17 @@ describe('Editing in the diagram and saving should', () => {
 
 		it('leave out a timer recipient whose script is missing', async () => {
 			await renderDesigner({
-				content: timer(
-					getNotification({name: 'one', recipients: ''})
-						.replace(/<(\/?)notification>/g, '<$1timer-notification>')
-						.replace(/<execution-type>.*<\/execution-type>/, '')
-				),
+				content: timerNotify({name: 'one', recipients: ''}),
 			});
 
 			await clickNode('Review');
 			await click(getButton('Duration: 1 day'));
 			await type($('#recipient-type'), 'scriptedRecipient');
 			await type($('#script-language'), 'java');
+
+			expect(getButton('save')).toBeDisabled();
+
+			await click(getButton('back'));
 
 			const doc = await save();
 
@@ -1264,6 +1280,33 @@ describe('Editing in the diagram and saving should', () => {
 			});
 		});
 
+		it('or keep the old role when its type is typed again', async () => {
+			await renderDesigner({
+				content: getDefinition(`<assignments>${BOSS}</assignments>`),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await type($('#role-type'), 'si');
+
+			expect($('#role-type')).toHaveValue('si');
+			expect($('#role-name')).toHaveValue('');
+			expect(await assignments()).toEqual([]);
+		});
+
+		it('or keep the old role of a timer when its type is typed again', async () => {
+			await renderDesigner({
+				content: timer(`<reassignments>${BOSS}</reassignments>`),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#role-type'), 'si');
+
+			expect($('#role-type')).toHaveValue('si');
+			expect(texts(await save(), 'reassignments')).toEqual([]);
+		});
+
 		it('unless the asset creator is picked', async () => {
 			await renderDesigner({
 				content: getDefinition(
@@ -1297,6 +1340,299 @@ describe('Editing in the diagram and saving should', () => {
 				await type($('#reassignment-type'), reassignmentType);
 
 				expect(texts(await save(), 'task-timers')).toEqual([]);
+			});
+		});
+	});
+
+	describe('wait for an unfinished recipient', () => {
+		const expectBlocked = (blocked) =>
+			['save', 'publish'].forEach((name) =>
+				expect(getButton(name).disabled).toBe(blocked)
+			);
+
+		const openTimer = async () => {
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		const kinds = {
+			node: [notify, () => openNotifications('one')],
+			timer: [timerNotify, openTimer],
+		};
+
+		const fill = {
+			role: () => pick('role-name', 'Role B'),
+			roleType: async () => {
+				await pick('role-type', 'Regular');
+				await pick('role-name', 'Role B');
+			},
+			scriptedRecipient: () => type($('#nodeScript'), 'run'),
+			user: async () => {
+				await type($('#search'), 'User');
+
+				const getItem = () =>
+					Array.from(
+						document.querySelectorAll('.dropdown-item')
+					).find(({textContent}) => textContent === 'User c');
+
+				await wait(() => expect(getItem()).toBeTruthy());
+				await click(getItem());
+			},
+		};
+
+		const filled = {
+			role: 'role-id',
+			roleType: 'name',
+			scriptedRecipient: 'script',
+			user: 'email-address',
+		};
+
+		beforeEach(() =>
+			mockFetch((url) =>
+				url.includes('search=User') ? {items: USERS} : respond(url)
+			)
+		);
+
+		Object.entries(kinds).forEach(([kind, [getContent, open]]) => {
+			Object.keys(fill).forEach((recipientType) => {
+				it(`of a ${kind}, changed to ${recipientType}`, async () => {
+					await renderDesigner({
+						content: getContent({
+							name: 'one',
+							recipients:
+								recipientType === 'role'
+									? '<user />'
+									: roleId(10),
+						}),
+					});
+
+					await open();
+
+					expectBlocked(false);
+
+					await type($('#recipient-type'), recipientType);
+
+					expectBlocked(true);
+
+					await fill[recipientType]();
+
+					expectBlocked(false);
+
+					const recipients = (await save()).querySelector(
+						'recipients'
+					);
+
+					expect(recipients.children).toHaveLength(1);
+					expect(
+						texts(recipients, filled[recipientType])
+					).toEqual([
+						{
+							role: '20',
+							roleType: 'Role B',
+							scriptedRecipient: 'run',
+							user: 'c@liferay.com',
+						}[recipientType],
+					]);
+				});
+			});
+
+			it(`of a ${kind}, unless the asset creator is picked`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one', recipients: roleId(10)}),
+				});
+
+				await open();
+				await type($('#recipient-type'), 'user');
+				await type($('#recipient-type'), 'assetCreator');
+
+				expectBlocked(false);
+
+				const doc = await save();
+
+				expect(texts(doc, 'recipients > user')).toEqual(['']);
+				expect(texts(doc, 'recipients role')).toEqual([]);
+			});
+
+			it(`of a ${kind}, unless the change is left`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one', recipients: roleId(10)}),
+				});
+
+				await open();
+				await type($('#recipient-type'), 'user');
+				await click(getButton('back'));
+
+				expectBlocked(false);
+
+				await click(
+					getButton(kind === 'node' ? 'one' : 'Duration: 1 day')
+				);
+
+				expect($('#recipient-type')).toHaveValue('role');
+				expectBlocked(false);
+			});
+
+			it(`of a ${kind}, when one of two is filled in or deleted`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one'}, {name: 'two'}),
+				});
+
+				await clickNode('Review');
+				await click(
+					getButton(kind === 'node' ? 'one,two' : 'Duration: 1 day')
+				);
+				await type(byId('recipient-type')[0], 'user');
+				await type(byId('recipient-type')[1], 'scriptedRecipient');
+				await type($('#nodeScript'), 'run');
+
+				expectBlocked(true);
+
+				await click($('.delete-button'));
+
+				expectBlocked(false);
+			});
+		});
+
+		it('of each of two timers', async () => {
+			const content = timerNotify({name: 'one'});
+			const [taskTimer] = content.match(/<task-timer>[^]*<\/task-timer>/);
+
+			await renderDesigner({
+				content: content.replace(taskTimer, taskTimer + taskTimer),
+			});
+
+			await openTimer();
+			await type(byId('recipient-type')[0], 'scriptedRecipient');
+			await type(byId('recipient-type')[1], 'roleType');
+			await type($('#nodeScript'), 'run');
+
+			expectBlocked(true);
+		});
+
+		it('when a user is changed away from and back', async () => {
+			await renderDesigner({
+				content: notify({name: 'one', recipients: emails('a')}),
+			});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'roleType');
+			await type($('#recipient-type'), 'user');
+
+			expect($('#email-address')).toHaveValue('');
+			expectBlocked(true);
+		});
+
+		it('unless the old role is shown again', async () => {
+			await renderDesigner({
+				content: notify({name: 'one', recipients: roleId(10)}),
+			});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'user');
+			await type($('#recipient-type'), 'role');
+
+			expect($('#role-name')).toHaveValue('Role A');
+			expectBlocked(false);
+		});
+
+		it('when the script is erased', async () => {
+			await renderDesigner({content: notify({name: 'one'})});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'scriptedRecipient');
+			await type($('#nodeScript'), 'run');
+			await type($('#nodeScript'), '');
+
+			expectBlocked(true);
+		});
+
+		Object.entries(kinds).forEach(([kind, [getContent, open]]) => {
+			[
+				['user', emails('a'), 'new-section', 'a@liferay.com'],
+				['role type', BOSS, 'new-role-type', 'Boss'],
+			].forEach(([name, recipients, button, expected]) => {
+				it(`of a ${kind}, when its only ${name} is deleted next to an empty section`, async () => {
+					await renderDesigner({
+						content: getContent({name: 'one', recipients}),
+					});
+
+					await open();
+					await click(getButton(button));
+
+					expectBlocked(false);
+
+					await click(
+						$('.recipient-type-form-group .delete-button')
+					);
+
+					expectBlocked(true);
+
+					await click(getButton('back'));
+
+					expectBlocked(false);
+
+					expect(
+						texts(
+							await save(),
+							'recipients email-address, recipients name'
+						)
+					).toEqual([expected]);
+				});
+			});
+
+			['role-type', 'role-name'].forEach((id) => {
+				it(`of a ${kind}, when the ${id} is cleared`, async () => {
+					await renderDesigner({
+						content: getContent({name: 'one', recipients: BOSS}),
+					});
+
+					await open();
+					await type($(`#${id}`), '');
+
+					expectBlocked(true);
+
+					await pick('role-type', 'Regular');
+					await pick('role-name', 'Role B');
+
+					expectBlocked(false);
+
+					expect(texts(await save(), 'recipients name')).toEqual([
+						'Role B',
+					]);
+				});
+			});
+		});
+
+		it('unless the notifications are deleted', async () => {
+			await renderDesigner({content: notify({name: 'one'})});
+
+			await openNotifications('one');
+			await type($('#recipient-type'), 'role');
+			await click($('.sidebar-header .trash-button'));
+			await wait(() => expect($('[title="delete"]')).toBeTruthy());
+			await click($('[title="delete"]'));
+
+			expectBlocked(false);
+		});
+
+		[
+			'<user />',
+			roleId(10),
+			roleId(99),
+			emails('gone'),
+			BOSS,
+			'<scripted-recipient><script></script><script-language>groovy</script-language></scripted-recipient>',
+			'<assignees />',
+			'',
+		].forEach((recipients) => {
+			it(`but not for a stored one: ${recipients}`, async () => {
+				await renderDesigner({
+					content: notify({name: 'one', recipients}),
+				});
+
+				await openNotifications('one');
+
+				expectBlocked(false);
 			});
 		});
 	});

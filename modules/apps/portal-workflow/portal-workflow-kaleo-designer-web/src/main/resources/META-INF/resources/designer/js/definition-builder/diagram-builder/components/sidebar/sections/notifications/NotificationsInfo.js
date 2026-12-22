@@ -406,6 +406,11 @@ const NotificationsInfo = ({
 				notificationTypeUserNotification={
 					notificationTypeUserNotification
 				}
+				recipient={
+					selectedItem.data.notifications?.recipients?.[
+						notificationIndex
+					]?.[0]
+				}
 				recipientType={recipientType}
 				roleRecipientUpdateSelectedItem={
 					roleRecipientUpdateSelectedItem

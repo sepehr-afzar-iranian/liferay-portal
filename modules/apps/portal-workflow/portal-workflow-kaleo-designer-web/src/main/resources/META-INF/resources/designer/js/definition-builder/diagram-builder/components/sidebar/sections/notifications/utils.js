@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import {hasUser} from '../../../../util/lookup';
+
 const getRecipientType = (assignments) => {
 	if (!assignments || !assignments.assignmentType) {
 		return 'assetCreator';
@@ -46,6 +48,29 @@ const getNotificationTypes = (previousTypes, email, userNotification) => {
 		.map((notificationType) => ({notificationType}));
 };
 
+// The sections are what the panel shows. They start empty when the type changes,
+// while the old recipient is still stored.
+
+const isRecipientFinished = (recipientType, recipient, sections) => {
+	if (recipientType === 'assetCreator' || recipientType === 'taskAssignees') {
+		return true;
+	}
+
+	if (getRecipientType(recipient) !== recipientType) {
+		return false;
+	}
+
+	if (recipientType === 'roleType') {
+		return sections.some(({roleName}) => roleName);
+	}
+
+	if (recipientType === 'scriptedRecipient') {
+		return !!recipient.script?.[0]?.trim();
+	}
+
+	return recipientType !== 'user' || hasUser(sections);
+};
+
 // Replaces who is notified, but not how (receptionType: to, cc or bcc).
 
 const replaceRecipient = (previousRecipient, recipient) => ({
@@ -59,5 +84,6 @@ export {
 	getNotificationTypes,
 	getRecipientType,
 	hasUnlistedNotificationTypes,
+	isRecipientFinished,
 	replaceRecipient,
 };

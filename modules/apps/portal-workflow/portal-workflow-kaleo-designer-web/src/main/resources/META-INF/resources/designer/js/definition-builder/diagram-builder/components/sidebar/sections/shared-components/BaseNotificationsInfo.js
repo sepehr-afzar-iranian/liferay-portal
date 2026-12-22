@@ -9,10 +9,12 @@ import ClayMultiSelect from '@clayui/multi-select';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 
+import {hasUser} from '../../../../util/lookup';
 import ScriptInput from '../../../shared-components/ScriptInput';
 import SidebarPanel from '../../SidebarPanel';
 import Role from '../notifications/Role';
 import RoleType from '../notifications/RoleType';
+import {isRecipientFinished} from '../notifications/utils';
 import BaseUser from './BaseUser';
 
 let recipientTypeOptions = [
@@ -54,6 +56,7 @@ const BaseNotificationsInfo = ({
 	notificationName,
 	notificationTypeEmail,
 	notificationTypeUserNotification,
+	recipient,
 	recipientType,
 	roleRecipientUpdateSelectedItem,
 	roleTypeRecipientUpdateSelectedItem,
@@ -61,6 +64,7 @@ const BaseNotificationsInfo = ({
 	sectionsData,
 	sectionsLength,
 	selectedItem,
+	setErrors,
 	setExecutionType,
 	setInternalSections,
 	setItems,
@@ -80,6 +84,37 @@ const BaseNotificationsInfo = ({
 	...restProps
 }) => {
 	const [notificationTypesInput, setNotificationTypesInput] = useState('');
+	const [recipientChanged, setRecipientChanged] = useState(false);
+
+	const unfinishedRecipient =
+		recipientChanged &&
+		!isRecipientFinished(recipientType, recipient, internalSections);
+
+	useEffect(() => {
+		if (!unfinishedRecipient) {
+			return;
+		}
+
+		// Indexes shift and identifiers can repeat, so use a unique mark.
+
+		const mark = {};
+
+		setErrors((previous) => ({
+			...previous,
+			unfinishedRecipients: [
+				...(previous.unfinishedRecipients || []),
+				mark,
+			],
+		}));
+
+		return () =>
+			setErrors((previous) => ({
+				...previous,
+				unfinishedRecipients: (
+					previous.unfinishedRecipients || []
+				).filter((unfinished) => unfinished !== mark),
+			}));
+	}, [setErrors, unfinishedRecipient]);
 
 	if (selectedItem.type === 'task') {
 		if (
@@ -135,7 +170,22 @@ const BaseNotificationsInfo = ({
 			updateSelectedItem = userRecipientUpdateSelectedItem;
 		}
 
-		return updateSelectedItem;
+		return (value) => {
+			setRecipientChanged(true);
+
+			// Rows that name nobody would be stored as the asset creator or as no
+			// role at all, so keep the old recipient until there is a new one.
+
+			if (
+				(recipientType === 'user' && !hasUser(value)) ||
+				(recipientType === 'roleType' &&
+					!value.some(({roleName}) => roleName))
+			) {
+				return;
+			}
+
+			updateSelectedItem(value);
+		};
 	};
 
 	useEffect(() => {
@@ -309,6 +359,8 @@ const BaseNotificationsInfo = ({
 					}
 					id="recipient-type"
 					onChange={({target}) => {
+						setRecipientChanged(true);
+
 						setRecipientType(target.value);
 
 						setInternalSections([{identifier: `${Date.now()}-0`}]);
@@ -345,6 +397,7 @@ const BaseNotificationsInfo = ({
 									notificationIndex={notificationIndex}
 									sectionsData={sectionsData}
 									sectionsLength={internalSections.length}
+									setErrors={setErrors}
 									setSections={setInternalSections}
 									updateSelectedItem={getUpdateSelectedItem(
 										recipientType
@@ -416,6 +469,7 @@ BaseNotificationsInfo.propTypes = {
 	notificationName: PropTypes.string,
 	notificationTypeEmail: PropTypes.bool,
 	notificationTypeUserNotification: PropTypes.bool,
+	recipient: PropTypes.object,
 	recipientType: PropTypes.string,
 	roleRecipientUpdateSelectedItem: PropTypes.func,
 	roleTypeRecipientUpdateSelectedItem: PropTypes.func,
@@ -423,6 +477,7 @@ BaseNotificationsInfo.propTypes = {
 	sectionsData: PropTypes.array,
 	sectionsLength: PropTypes.number,
 	selectedItem: PropTypes.object,
+	setErrors: PropTypes.func,
 	setExecutionType: PropTypes.func,
 	setInternalSections: PropTypes.func,
 	setItems: PropTypes.func,

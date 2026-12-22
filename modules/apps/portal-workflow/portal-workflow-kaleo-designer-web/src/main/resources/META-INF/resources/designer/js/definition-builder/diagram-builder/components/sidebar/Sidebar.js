@@ -168,7 +168,10 @@ export default function Sidebar() {
 
 	useEffect(() => {
 		setBlockingError(() => {
-			if (errors?.id?.empty === true) {
+			if (
+				errors?.id?.empty === true ||
+				errors?.unfinishedRecipients?.length
+			) {
 				return {
 					errorMessage: Liferay.Language.get(
 						'please-fill-out-the-fields-before-saving-or-publishing'

@@ -336,6 +336,7 @@ const ActionTypeNotification = ({
 			notificationName={notificationName}
 			notificationTypeEmail={notificationTypeEmail}
 			notificationTypeUserNotification={notificationTypeUserNotification}
+			recipient={actionData?.recipients}
 			recipientType={recipientType}
 			roleRecipientUpdateSelectedItem={roleRecipientUpdateSelectedItem}
 			roleTypeRecipientUpdateSelectedItem={

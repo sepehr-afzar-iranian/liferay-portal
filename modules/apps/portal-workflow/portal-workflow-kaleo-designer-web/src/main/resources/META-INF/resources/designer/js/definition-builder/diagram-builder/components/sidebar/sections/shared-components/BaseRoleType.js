@@ -126,6 +126,23 @@ export function BaseRoleType({
 			});
 		}
 	};
+
+	// The old role must not stay stored while the panel shows no name.
+
+	const clearRoleName = (roleType) => {
+		setSelectedRoleName('');
+		setSections((prev) => {
+			const newSections = [...prev];
+			newSections[index] = {
+				...newSections[index],
+				roleName: '',
+				roleType: roleType.toLowerCase(),
+			};
+			updateSelectedItem(newSections);
+
+			return newSections;
+		});
+	};
 	const roleTypeInputFocus = () => {
 		setFilterRoleType(selectedRoleType === '');
 		setRoleTypeDropdownActive(true);
@@ -134,23 +151,32 @@ export function BaseRoleType({
 		event.persist();
 		setFilterRoleType(true);
 		setSelectedRoleType(event.target.value);
-		setSelectedRoleName('');
+		clearRoleName(event.target.value);
 	};
 	const roleTypeItemClick = (item) => {
 		setSelectedRoleType(item);
 		setRoleTypeDropdownActive(false);
-		setSelectedRoleName('');
+		clearRoleName(item);
 	};
 	useEffect(() => {
 		if (selectedRoleName !== null) {
-			setErrors(checkRoleTypeErrors(errors, selectedRoleName));
+			setErrors((previous) =>
+				checkRoleTypeErrors(previous, selectedRoleName)
+			);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [selectedRoleName]);
 	useEffect(() => {
 		setChecked(toChecked(autoCreate));
 		setSelectedRoleName(roleName);
-		setSelectedRoleType(titleCase(roleType));
+
+		// Leave the type as it is being typed.
+
+		setSelectedRoleType((previous) =>
+			previous.toLowerCase() === roleType.toLowerCase()
+				? previous
+				: titleCase(roleType)
+		);
 
 		// Opening the section must not write back values it did not change.
 
@@ -266,9 +292,12 @@ export function BaseRoleType({
 											roleType: selectedRoleType.toLowerCase(),
 										});
 									}
-									setErrors(
+									else {
+										clearRoleName(selectedRoleType);
+									}
+									setErrors((previous) =>
 										checkRoleTypeErrors(
-											errors,
+											previous,
 											selectedRoleName
 										)
 									);

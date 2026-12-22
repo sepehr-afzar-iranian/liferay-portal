@@ -77,7 +77,7 @@ const BaseUser = ({
 	};
 
 	useEffect(() => {
-		setErrors(checkSearchErrors(errors, user));
+		setErrors((previous) => checkSearchErrors(previous, user));
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [search, user]);
@@ -118,7 +118,9 @@ const BaseUser = ({
 						id="search"
 						onBlur={(event) => {
 							setSearch(event.target.value);
-							setErrors(checkSearchErrors(errors, user));
+							setErrors((previous) =>
+								checkSearchErrors(previous, user)
+							);
 						}}
 						onChange={(event) => {
 							setSearch(event.target.value);
