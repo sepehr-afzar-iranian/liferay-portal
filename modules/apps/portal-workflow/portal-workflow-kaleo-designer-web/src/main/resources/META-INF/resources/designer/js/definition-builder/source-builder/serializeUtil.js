@@ -678,7 +678,7 @@ function serializeDefinition(xmlNamespace, metadata, nodes, transitions) {
 
 		appendXMLTaskTimers(buffer, item.data.taskTimers);
 
-		if (script) {
+		if (script?.trim()) {
 			buffer.push(XMLUtil.create('script', cdata(script)));
 		}
 

@@ -16,19 +16,17 @@ const SourceCode = () => {
 	const scriptLanguage = selectedItem.data?.assignments?.scriptLanguage;
 
 	const updateSelectedItem = (value) => {
-		if (value.trim() !== '') {
-			setSelectedItem((previousValue) => ({
-				...previousValue,
-				data: {
-					...previousValue.data,
-					assignments: {
-						assignmentType: ['scriptedAssignment'],
-						script: [value],
-						scriptLanguage,
-					},
+		setSelectedItem((previousValue) => ({
+			...previousValue,
+			data: {
+				...previousValue.data,
+				assignments: {
+					assignmentType: ['scriptedAssignment'],
+					script: value.trim() ? [value] : undefined,
+					scriptLanguage,
 				},
-			}));
-		}
+			},
+		}));
 	};
 
 	return (

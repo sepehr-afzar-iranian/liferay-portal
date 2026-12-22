@@ -191,12 +191,14 @@ const NotificationsInfo = ({
 		);
 	};
 
-	const scriptedRecipientUpdateSelectedItem = ({target}) => {
-		updateRecipient((recipient) => ({
-			...recipient,
-			assignmentType: ['scriptedRecipient'],
-			script: [target.value],
-		}));
+	const scriptedRecipientUpdateSelectedItem = (script, scriptLanguage) => {
+		updateRecipient((recipient) =>
+			replaceRecipient(recipient, {
+				assignmentType: ['scriptedRecipient'],
+				script: [script],
+				scriptLanguage: [].concat(scriptLanguage),
+			})
+		);
 	};
 
 	const notificationTypes =
@@ -257,7 +259,11 @@ const NotificationsInfo = ({
 	};
 
 	const updateNotificationInfo = (item) => {
-		if (item.name && item.template && item.notificationTypes.length) {
+		if (
+			item.name.trim() &&
+			item.template.trim() &&
+			item.notificationTypes.length
+		) {
 			setSections((prev) => {
 				prev[notificationIndex] = {
 					...prev[notificationIndex],
@@ -412,6 +418,9 @@ const NotificationsInfo = ({
 					]?.[0]
 				}
 				recipientType={recipientType}
+				restoreRecipient={(recipient) =>
+					updateRecipient(() => recipient)
+				}
 				roleRecipientUpdateSelectedItem={
 					roleRecipientUpdateSelectedItem
 				}

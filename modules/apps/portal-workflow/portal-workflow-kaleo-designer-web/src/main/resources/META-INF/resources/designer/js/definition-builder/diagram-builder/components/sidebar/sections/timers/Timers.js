@@ -15,7 +15,8 @@ import Timer from './Timer';
 // to nobody in particular would go to the creator or be empty.
 
 const isReassignmentFinished = {
-	resourceActions: ({resourceAction}) => !!resourceAction?.length,
+	resourceActions: ({resourceAction}) =>
+		[].concat(resourceAction || []).some((action) => action.trim()),
 	roleId: ({roleId}) => !!roleId,
 	roleType: ({sectionData}) =>
 		!!sectionData?.some(({roleName}) => roleName),

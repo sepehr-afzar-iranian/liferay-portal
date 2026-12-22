@@ -285,7 +285,7 @@ export function BaseRoleType({
 								id="role-name"
 								onBlur={(event) => {
 									const roleName = event.target.value;
-									if (selectedRoleName !== '') {
+									if (selectedRoleName?.trim() !== '') {
 										roleNameItemUpdate({
 											autoCreate: checked,
 											roleName,

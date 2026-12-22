@@ -88,7 +88,7 @@ const ActionsInfo = ({
 	};
 
 	const updateActionInfo = (item) => {
-		if (item.name && item.script && item.executionType) {
+		if (item.name.trim() && item.script.trim() && item.executionType) {
 			setSections((prev) => {
 				const updatedSection = [...prev];
 

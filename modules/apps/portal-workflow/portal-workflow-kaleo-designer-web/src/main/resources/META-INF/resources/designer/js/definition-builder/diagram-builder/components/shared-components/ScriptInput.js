@@ -65,7 +65,7 @@ const ScriptInput = ({
 					component="textarea"
 					id="nodeScript"
 					onChange={(event) => {
-						updateSelectedItem(event);
+						updateSelectedItem(event, scriptLanguage);
 						setScript(event.target.value);
 					}}
 					placeholder='returnValue = "Transition Name";'

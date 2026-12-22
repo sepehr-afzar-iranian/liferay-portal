@@ -155,17 +155,33 @@ const ActionTypeNotification = ({
 		});
 	};
 
-	const scriptedRecipientUpdateSelectedItem = ({target}) => {
+	const restoreRecipient = (recipients) => {
 		setActionSections((prevSections) => {
 			const updatedSections = [...prevSections];
 
 			updatedSections[actionSectionsIndex] = {
 				...prevSections[actionSectionsIndex],
-				recipients: {
-					...prevSections[actionSectionsIndex]?.recipients,
-					assignmentType: ['scriptedRecipient'],
-					script: [target.value],
-				},
+				recipients,
+			};
+
+			return updatedSections;
+		});
+	};
+
+	const scriptedRecipientUpdateSelectedItem = (script, scriptLanguage) => {
+		setActionSections((prevSections) => {
+			const updatedSections = [...prevSections];
+
+			updatedSections[actionSectionsIndex] = {
+				...prevSections[actionSectionsIndex],
+				recipients: replaceRecipient(
+					prevSections[actionSectionsIndex].recipients,
+					{
+						assignmentType: ['scriptedRecipient'],
+						script: [script],
+						scriptLanguage: [].concat(scriptLanguage),
+					}
+				),
 			};
 
 			return updatedSections;
@@ -173,7 +189,11 @@ const ActionTypeNotification = ({
 	};
 
 	const updateNotificationInfo = (item) => {
-		if (item.name && item.template && item.notificationTypes.length) {
+		if (
+			item.name.trim() &&
+			item.template.trim() &&
+			item.notificationTypes.length
+		) {
 			setActionSections((previousSections) => {
 				const updatedSections = [...previousSections];
 
@@ -338,6 +358,7 @@ const ActionTypeNotification = ({
 			notificationTypeUserNotification={notificationTypeUserNotification}
 			recipient={actionData?.recipients}
 			recipientType={recipientType}
+			restoreRecipient={restoreRecipient}
 			roleRecipientUpdateSelectedItem={roleRecipientUpdateSelectedItem}
 			roleTypeRecipientUpdateSelectedItem={
 				roleTypeRecipientUpdateSelectedItem

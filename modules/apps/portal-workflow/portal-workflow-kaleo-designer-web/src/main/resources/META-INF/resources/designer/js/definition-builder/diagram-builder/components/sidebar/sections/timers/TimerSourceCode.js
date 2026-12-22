@@ -20,14 +20,14 @@ const TimerSourceCode = () => {
 			scriptLanguage={scriptLanguage}
 			scriptSourceCode={script}
 			updateSelectedItem={(value) => {
-				if (value.trim() !== '') {
-					setScriptedReassignment((previous) => ({
-						...previous,
-						script: [value],
-					}));
+				const newScript = value.trim() ? [value] : undefined;
 
-					updateScript([value]);
-				}
+				setScriptedReassignment((previous) => ({
+					...previous,
+					script: newScript,
+				}));
+
+				updateScript(newScript);
 			}}
 		/>
 	);

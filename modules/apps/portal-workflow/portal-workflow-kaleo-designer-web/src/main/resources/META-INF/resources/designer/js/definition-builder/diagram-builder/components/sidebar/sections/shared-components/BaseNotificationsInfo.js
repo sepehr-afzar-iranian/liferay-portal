@@ -7,7 +7,7 @@ import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayForm, {ClayInput, ClaySelect} from '@clayui/form';
 import ClayMultiSelect from '@clayui/multi-select';
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
 import {hasUser} from '../../../../util/lookup';
 import ScriptInput from '../../../shared-components/ScriptInput';
@@ -58,6 +58,7 @@ const BaseNotificationsInfo = ({
 	notificationTypeUserNotification,
 	recipient,
 	recipientType,
+	restoreRecipient,
 	roleRecipientUpdateSelectedItem,
 	roleTypeRecipientUpdateSelectedItem,
 	scriptedRecipientUpdateSelectedItem,
@@ -85,10 +86,16 @@ const BaseNotificationsInfo = ({
 }) => {
 	const [notificationTypesInput, setNotificationTypesInput] = useState('');
 	const [recipientChanged, setRecipientChanged] = useState(false);
+	const [scriptErased, setScriptErased] = useState(false);
+
+	// Each key press is stored, so an erased script would leave a part of itself.
+
+	const recipientBeforeScript = useRef(recipient);
 
 	const unfinishedRecipient =
 		recipientChanged &&
-		!isRecipientFinished(recipientType, recipient, internalSections);
+		(scriptErased ||
+			!isRecipientFinished(recipientType, recipient, internalSections));
 
 	useEffect(() => {
 		if (!unfinishedRecipient) {
@@ -170,8 +177,23 @@ const BaseNotificationsInfo = ({
 			updateSelectedItem = userRecipientUpdateSelectedItem;
 		}
 
-		return (value) => {
+		return (value, scriptLanguage) => {
 			setRecipientChanged(true);
+
+			if (recipientType === 'scriptedRecipient') {
+				const script = value.target.value;
+
+				setScriptErased(!script.trim());
+
+				if (script.trim()) {
+					updateSelectedItem(script, scriptLanguage);
+				}
+				else {
+					restoreRecipient(recipientBeforeScript.current || {});
+				}
+
+				return;
+			}
 
 			// Rows that name nobody would be stored as the asset creator or as no
 			// role at all, so keep the old recipient until there is a new one.
@@ -360,6 +382,9 @@ const BaseNotificationsInfo = ({
 					id="recipient-type"
 					onChange={({target}) => {
 						setRecipientChanged(true);
+						setScriptErased(false);
+
+						recipientBeforeScript.current = recipient;
 
 						setRecipientType(target.value);
 
@@ -390,7 +415,19 @@ const BaseNotificationsInfo = ({
 									defaultScriptLanguage={
 										defaultScriptLanguage
 									}
-									onScriptLanguageChange={onScriptLanguageChange}
+									onScriptLanguageChange={(scriptLanguage) => {
+
+										// Without a script, it is stored with the script.
+
+										if (
+											!scriptErased &&
+											recipient?.script?.[0]?.trim()
+										) {
+											onScriptLanguageChange(
+												scriptLanguage
+											);
+										}
+									}}
 									index={index}
 									inputValue={defaultScript}
 									key={`section-${identifier}`}
@@ -471,6 +508,7 @@ BaseNotificationsInfo.propTypes = {
 	notificationTypeUserNotification: PropTypes.bool,
 	recipient: PropTypes.object,
 	recipientType: PropTypes.string,
+	restoreRecipient: PropTypes.func,
 	roleRecipientUpdateSelectedItem: PropTypes.func,
 	roleTypeRecipientUpdateSelectedItem: PropTypes.func,
 	scriptedRecipientUpdateSelectedItem: PropTypes.func,

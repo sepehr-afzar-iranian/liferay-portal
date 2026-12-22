@@ -40,7 +40,7 @@ const ActionTypeAction = ({
 	const [priority, setPriority] = useState(validActionData?.priority || 1);
 
 	const updateActionInfo = (item) => {
-		if (item.name && item.script) {
+		if (item.name.trim() && item.script.trim()) {
 			setActionSections((previousSections) => {
 				const updatedSections = [...previousSections];
 

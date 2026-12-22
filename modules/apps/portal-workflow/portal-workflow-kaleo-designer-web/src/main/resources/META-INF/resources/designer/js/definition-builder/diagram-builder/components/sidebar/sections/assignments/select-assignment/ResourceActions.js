@@ -19,7 +19,7 @@ const ResourceActions = () => {
 			...previousValue,
 			data: {
 				...previousValue.data,
-				assignments: value
+				assignments: value.trim()
 					? {
 							assignmentType: ['resourceActions'],
 							resourceAction: value,

@@ -970,6 +970,79 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(doc, `reassignments ${LANGUAGE}`)).toEqual(['java']);
 		});
 
+		const eraseCode = async () => {
+			const editor = $('.CodeMirror').CodeMirror;
+
+			while (editor.getValue()) {
+				act(() => editor.replaceRange('', {ch: 0, line: 0}, {ch: 1, line: 0}));
+
+				await flush();
+			}
+		};
+
+		it('leave out an assignment whose script was erased', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<assignments>${script(
+						'scripted-assignment',
+						'java'
+					)}</assignments>`
+				),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await click($('.current-node-data-area button'));
+			await eraseCode();
+			await click(getButton('back'));
+
+			expect(getButton('ADD-SOURCE-CODE')).toBeTruthy();
+			expect($('#script-language')).toHaveValue('java');
+			expect(texts(await save(), 'task > assignments')).toEqual([]);
+		});
+
+		it('leave out a timer reassignment whose script was erased', async () => {
+			await openTimer();
+			await click(getButton('script'));
+			await eraseCode();
+			await click(getButton('back'));
+
+			expect(getButton('ADD-SOURCE-CODE')).toBeTruthy();
+			expect(texts(await save(), 'reassignments')).toEqual([]);
+		});
+
+		it('leave out a condition script of only spaces', async () => {
+			await renderDesigner({
+				content: getDefinition('<script>run</script>')
+					.replace('<task>', '<condition>')
+					.replace('</task>', '</condition>'),
+			});
+
+			await clickNode('Review');
+			await type($('#nodeScript'), '  ');
+
+			expect(texts(await save(), 'condition > script')).toEqual([]);
+		});
+
+		it('keep the action when only spaces are typed', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<actions>${getAction('one')}</actions>${ASSIGNED}`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('one'));
+			await type($('#script'), '  ');
+			await type($('#script'), 'run');
+			await type($('#name'), '  ');
+
+			const doc = await save();
+
+			expect(texts(doc, 'action > name')).toEqual(['one']);
+			expect(texts(doc, 'action > script')).toEqual(['run']);
+		});
+
 		it('delete the script of a timer reassignment, and let it be written again', async () => {
 			await openTimer();
 
@@ -1280,6 +1353,31 @@ describe('Editing in the diagram and saving should', () => {
 			});
 		});
 
+		it('or save resource actions of only spaces', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await type($('#assignment-type'), 'resourceActions');
+			await type($('#resource-actions'), ' ');
+
+			expect(await assignments()).toEqual([]);
+		});
+
+		it('or save resource actions of only spaces in a timer', async () => {
+			await renderDesigner({
+				content: timer(
+					'<reassignments><resource-actions><resource-action>VIEW</resource-action></resource-actions></reassignments>'
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type($('#resource-actions'), ' ');
+
+			expect(texts(await save(), 'reassignments')).toEqual([]);
+		});
+
 		it('or keep the old role when its type is typed again', async () => {
 			await renderDesigner({
 				content: getDefinition(`<assignments>${BOSS}</assignments>`),
@@ -1535,6 +1633,83 @@ describe('Editing in the diagram and saving should', () => {
 			expectBlocked(false);
 		});
 
+		const SCRIPT =
+			'<scripted-recipient><script>run</script><script-language>java</script-language></scripted-recipient>';
+
+		const getScript = async () => {
+			const doc = await save();
+
+			return [
+				...texts(doc, 'recipients script'),
+				...texts(doc, 'recipients script-language'),
+				...texts(doc, 'recipients role-id'),
+			];
+		};
+
+		Object.entries(kinds).forEach(([kind, [getContent, open]]) => {
+			it(`of a ${kind}, and keep the old script when it is erased`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one', recipients: SCRIPT}),
+				});
+
+				await open();
+				await type($('#nodeScript'), 'ru');
+				await type($('#nodeScript'), 'r');
+				await type($('#nodeScript'), ' ');
+
+				expect($('#nodeScript')).toHaveValue(' ');
+				expectBlocked(true);
+
+				await type($('#nodeScript'), '');
+				await type($('#script-language'), 'python');
+
+				expectBlocked(true);
+
+				await click(getButton('back'));
+
+				expectBlocked(false);
+
+				expect(await getScript()).toEqual(['run', 'java']);
+			});
+
+			it(`of a ${kind}, and keep the old role when a new script is erased`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one', recipients: roleId(10)}),
+				});
+
+				await open();
+				await type($('#recipient-type'), 'scriptedRecipient');
+				await type($('#nodeScript'), 'run');
+
+				expectBlocked(false);
+
+				await type($('#nodeScript'), '');
+
+				expectBlocked(true);
+
+				await clickNode('finish');
+
+				expectBlocked(false);
+
+				expect(await getScript()).toEqual(['10']);
+			});
+
+			it(`of a ${kind}, until a new script is typed`, async () => {
+				await renderDesigner({
+					content: getContent({name: 'one', recipients: SCRIPT}),
+				});
+
+				await open();
+				await type($('#nodeScript'), '');
+				await type($('#script-language'), 'python');
+				await type($('#nodeScript'), 'new');
+
+				expectBlocked(false);
+
+				expect(await getScript()).toEqual(['new', 'python']);
+			});
+		});
+
 		it('when the script is erased', async () => {
 			await renderDesigner({content: notify({name: 'one'})});
 
@@ -1580,14 +1755,18 @@ describe('Editing in the diagram and saving should', () => {
 				});
 			});
 
-			['role-type', 'role-name'].forEach((id) => {
-				it(`of a ${kind}, when the ${id} is cleared`, async () => {
+			[
+				['role-type', ''],
+				['role-name', ''],
+				['role-name', ' '],
+			].forEach(([id, value]) => {
+				it(`of a ${kind}, when the ${id} becomes '${value}'`, async () => {
 					await renderDesigner({
 						content: getContent({name: 'one', recipients: BOSS}),
 					});
 
 					await open();
-					await type($(`#${id}`), '');
+					await type($(`#${id}`), value);
 
 					expectBlocked(true);
 
