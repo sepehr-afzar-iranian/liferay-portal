@@ -10,6 +10,7 @@ import React, {useContext, useEffect, useState} from 'react';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
+import confirmLeave from '../../util/confirmLeave';
 import removeNode from '../../util/removeNode';
 import {getModalInfo} from './utils';
 
@@ -21,7 +22,7 @@ export default function SidebarHeader({
 	showDeleteButton,
 	title,
 }) {
-	const {setElements} = useContext(DefinitionBuilderContext);
+	const {blockingError, setElements} = useContext(DefinitionBuilderContext);
 	const {selectedItem} = useContext(DiagramBuilderContext);
 	const [
 		showDeleteConfirmationModal,
@@ -82,7 +83,17 @@ export default function SidebarHeader({
 					aria-label={Liferay.Language.get('back')}
 					className="text-secondary"
 					displayType="unstyled"
-					onClick={backButtonFunction}
+					onClick={() => {
+
+						// The script of a timer goes back to its timer, still open.
+
+						if (
+							contentName === 'scripted-reassignment' ||
+							confirmLeave(blockingError)
+						) {
+							backButtonFunction();
+						}
+					}}
 					symbol="angle-left"
 				/>
 			)}

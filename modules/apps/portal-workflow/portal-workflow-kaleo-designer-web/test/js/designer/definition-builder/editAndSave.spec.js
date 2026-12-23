@@ -2551,6 +2551,11 @@ describe('Editing in the diagram and saving should', () => {
 		Object.entries({
 			'another node is clicked': () => clickNode('finish'),
 			'back is clicked': () => click(getButton('back')),
+			'a transition is drawn': async () => {
+				connect('begin', 'finish');
+
+				await flush();
+			},
 			'the transition is clicked': () => clickEdge('done'),
 		}).forEach(([name, leave]) =>
 			it(`when ${name}`, async () => {
@@ -2562,8 +2567,11 @@ describe('Editing in the diagram and saving should', () => {
 
 				window.confirm.mockReturnValue(false);
 
+				const labels = getEdgeLabels();
+
 				await leave();
 
+				expect(getEdgeLabels()).toEqual(labels);
 				expect(window.confirm).toHaveBeenCalledTimes(1);
 				expect(byId('timerName')[1]).toHaveValue('escalate');
 				expectBlocked(true);
@@ -2577,6 +2585,43 @@ describe('Editing in the diagram and saving should', () => {
 				expectBlocked(false);
 			})
 		);
+
+		const confirmDelete = async () => {
+			await click($('.sidebar-header .trash-button'));
+			await wait(() => expect($('.modal .btn-danger')).toBeTruthy());
+			await click($('.modal .btn-danger'));
+		};
+
+		it('but not again when the timers are deleted', async () => {
+			window.confirm.mockReturnValue(false);
+
+			await openTimers();
+			await click(getButton('new-timer'));
+			await type(byId('timerName')[1], 'escalate');
+			await confirmDelete();
+
+			expect(window.confirm).not.toHaveBeenCalled();
+			expect($('#timerName')).toBeFalsy();
+			expectBlocked(false);
+			expect(texts(await save(), 'task-timer')).toEqual([]);
+		});
+
+		it('but not again when the node is deleted', async () => {
+			window.confirm.mockReturnValue(false);
+
+			await renderDesigner({content: timer(ACTION)});
+			await clickNode('Review');
+			await type($('#workflowDefinitionBaseNodeName'), '');
+
+			expectBlocked(true);
+
+			await confirmDelete();
+
+			expect(window.confirm).not.toHaveBeenCalled();
+			expect($('#workflowDefinitionBaseNodeName')).toBeFalsy();
+			expect(getNodeLabels()).not.toContain('Review');
+			expectBlocked(false);
+		});
 
 		it('but not when nothing is lost', async () => {
 			await openTimers(

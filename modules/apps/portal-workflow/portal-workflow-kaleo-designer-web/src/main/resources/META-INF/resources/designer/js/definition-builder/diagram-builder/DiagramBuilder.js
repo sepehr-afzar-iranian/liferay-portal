@@ -31,6 +31,7 @@ import {isIdDuplicated} from './components/sidebar/utils';
 import edgeTypes from './components/transitions/Edge';
 import FloatingConnectionLine from './components/transitions/FloatingConnectionLine';
 import getCollidingElements from './util/collisionDetection';
+import confirmLeave from './util/confirmLeave';
 import layoutElements, {nodesOverlap} from './util/layoutElements';
 import populateAssignmentsData from './util/populateAssignmentsData';
 import populateNotificationsData from './util/populateNotificationsData';
@@ -47,6 +48,7 @@ if (ReactFlowDefault.default) {
 
 export default function DiagramBuilder({content, readOnly = false}) {
 	const {
+		blockingError,
 		elements,
 		setDefinitionDescription,
 		setDefinitionName,
@@ -74,7 +76,8 @@ export default function DiagramBuilder({content, readOnly = false}) {
 					isEdge(element) &&
 					element.source === params.source &&
 					element.target === params.target
-			).length
+			).length ||
+			!confirmLeave(blockingError)
 		) {
 			return;
 		}
