@@ -53,7 +53,9 @@ export function parseAssignments(node) {
 
 		if (itemKeys.includes('resource-action')) {
 			assignments.assignmentType = ['resourceActions'];
-			assignments.resourceAction = item['resource-action'];
+			assignments.resourceAction = []
+				.concat(item['resource-action'])
+				.join(', ');
 		}
 		else if (isRoleById(itemKeys)) {
 			assignments.assignmentType = ['roleId'];
@@ -118,8 +120,9 @@ export function parseReassignments(node) {
 	node.assignments.forEach((item) => {
 		if (item['resource-actions']) {
 			assignments.assignmentType = ['resourceActions'];
-			assignments.resourceAction =
-				item['resource-actions'][0]['resource-action'];
+			assignments.resourceAction = item['resource-actions']
+				.map((resourceActions) => resourceActions['resource-action'])
+				.join(', ');
 		}
 		else if (item['roles']) {
 			if (isRoleById(Object.keys(item['roles'][0]['role'] ?? {}))) {
@@ -192,6 +195,103 @@ export function parseReassignments(node) {
 	return assignments;
 }
 
+const getChildren = (element, tagName) =>
+	Array.from(element.children).filter((child) => child.tagName === tagName);
+
+const getChildTexts = (elements, tagName) =>
+	elements.map((element) => getChildren(element, tagName)[0]?.textContent);
+
+// Every <recipients> has its own reception type, so read them one by one.
+
+function readRecipients(notificationElement) {
+	const recipients = [];
+
+	getChildren(notificationElement, 'recipients').forEach((element) => {
+		const receptionType = element.getAttribute('receptionType');
+
+		const add = (recipient) =>
+			recipients.push({
+				...recipient,
+				...(receptionType && {receptionType: [receptionType]}),
+			});
+
+		const roles = Array.from(element.querySelectorAll('role'));
+		const [script] = getChildren(element, 'scripted-recipient');
+		const users = getChildren(element, 'user');
+
+		if (getChildren(element, 'assignees').length) {
+			add({assignmentType: ['taskAssignees']});
+		}
+
+		if (users.length) {
+			const [key, tagName] =
+				[
+					['userId', 'user-id'],
+					['emailAddress', 'email-address'],
+					['screenName', 'screen-name'],
+				].find(([, tagName]) =>
+					getChildTexts(users, tagName).some(Boolean)
+				) || [];
+
+			add({
+				assignmentType: ['user'],
+				...(key && {
+					[key]: getChildTexts(users, tagName).filter(Boolean),
+				}),
+			});
+		}
+
+		if (roles.length) {
+			const [roleId] = getChildTexts(roles, 'role-id').filter(Boolean);
+			const roleTypes = getChildTexts(roles, 'role-type');
+
+			if (roleId) {
+				add({
+					assignmentType: ['roleId'],
+					roleId,
+					roleType: roleTypes[0],
+				});
+			}
+			else {
+				const autoCreate = getChildTexts(roles, 'auto-create');
+
+				add({
+					assignmentType: ['roleType'],
+					autoCreate: autoCreate.some(Boolean)
+						? autoCreate
+						: undefined,
+					roleName: getChildTexts(roles, 'name'),
+					roleType: roleTypes.map(
+						(roleType) => roleType || DEFAULT_ROLE_TYPE
+					),
+				});
+			}
+		}
+
+		if (script) {
+			add({
+				assignmentType: ['scriptedRecipient'],
+				script: getChildTexts([script], 'script'),
+				scriptLanguage: [
+					getChildTexts([script], 'script-language')[0] ||
+						DEFAULT_LANGUAGE,
+				],
+			});
+		}
+
+		if (
+			!element.children.length ||
+			getChildren(element, 'address').length === element.children.length
+		) {
+			add({assignmentType: ['none']});
+		}
+	});
+
+	// No <recipients> in the XML: keep it that way on save.
+
+	return recipients.length ? recipients : [{}];
+}
+
 export function parseNotifications(node) {
 	const notifications = {notificationTypes: [], recipients: []};
 
@@ -241,273 +341,9 @@ export function parseNotifications(node) {
 			'template-language'
 		);
 
-		if (!notifications.recipients[index]) {
-			notifications.recipients[index] = [];
-		}
-
-		let receptionType;
-
-		if (item.receptionType) {
-			if (Array.isArray(item.receptionType)) {
-				receptionType =
-					item.receptionType[notifications.recipients[index].length];
-			}
-			else {
-				receptionType = item.receptionType;
-			}
-		}
-
-		if (
-			item.assignees ||
-			(item['recipients'] && 'assignees' in item['recipients'][0])
-		) {
-			if (receptionType) {
-				notifications.recipients[index].push({
-					assignmentType: ['taskAssignees'],
-					receptionType: [receptionType],
-				});
-			}
-			else {
-				notifications.recipients[index].push({
-					assignmentType: ['taskAssignees'],
-				});
-			}
-		}
-
-		if (item['user']) {
-			if (item['user'].some(isUserById)) {
-				const userId = [];
-
-				item['user'].forEach((item) => {
-					userId.push(item['user-id']);
-				});
-
-				if (item.receptionType) {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						receptionType: [receptionType],
-						userId,
-					});
-				}
-				else {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						userId,
-					});
-				}
-			}
-			else if (item['user'].some((item) => item['email-address'])) {
-				const emailAddress = [];
-
-				item['user'].forEach((item) => {
-					emailAddress.push(item['email-address']);
-				});
-
-				if (receptionType) {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						emailAddress,
-						receptionType: [receptionType],
-					});
-				}
-				else {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						emailAddress,
-					});
-				}
-			}
-			else if (item['user'].some((item) => item['screen-name'])) {
-				const screenName = [];
-
-				item['user'].forEach((item) => {
-					screenName.push(item['screen-name']);
-				});
-
-				if (receptionType) {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						receptionType: [receptionType],
-						screenName,
-					});
-				}
-				else {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						screenName,
-					});
-				}
-			}
-		}
-		else if (item['recipients'] && item['recipients'][0]?.['user']) {
-			const emailAddress = [];
-			const userId = [];
-
-			item['recipients'].forEach((item) => {
-				if (item['user'] && isUserById(item['user'])) {
-					userId.push(item['user']['user-id']);
-				}
-				else if (item['user']?.['email-address']) {
-					emailAddress.push(item['user']['email-address']);
-				}
-			});
-
-			if (emailAddress.length) {
-				if (receptionType) {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						emailAddress,
-						receptionType: [receptionType],
-					});
-				}
-				else {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						emailAddress,
-					});
-				}
-			}
-
-			if (userId.length) {
-				if (receptionType) {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						receptionType: [receptionType],
-						userId,
-					});
-				}
-				else {
-					notifications.recipients[index].push({
-						assignmentType: ['user'],
-						userId,
-					});
-				}
-			}
-		}
-
-		const roles = item['recipients']?.[0]?.['roles'];
-
-		const roleByIdRecipient = Boolean(
-			item['role-id'] || roles?.['role'] || roles?.['role-id']
+		notifications.recipients[index] = readRecipients(
+			node.notificationElements[index]
 		);
-
-		if (!roleByIdRecipient && (item['role-name'] || roles?.['name'])) {
-			const autoCreate = item['auto-create'] || roles?.['auto-create'];
-			const roleName = item['role-name'] || roles?.['name'];
-			const roleType =
-				item['role-type'] ||
-				roles?.['role-type'] ||
-				(Array.isArray(roleName)
-					? roleName.map(() => DEFAULT_ROLE_TYPE)
-					: DEFAULT_ROLE_TYPE);
-
-			if (receptionType) {
-				notifications.recipients[index].push({
-					assignmentType: ['roleType'],
-					autoCreate,
-					receptionType: [receptionType],
-					roleName,
-					roleType,
-				});
-			}
-			else {
-				notifications.recipients[index].push({
-					assignmentType: ['roleType'],
-					autoCreate,
-					roleName,
-					roleType,
-				});
-			}
-		}
-
-		if (roleByIdRecipient) {
-			const roleId = item['role-id']
-				? item['role-id'][0]
-				: item['recipients']?.[0]?.['roles']?.['role'] ||
-					item['recipients']?.[0]?.['roles']?.['role-id'];
-			const roleType =
-				item['role-type']?.[0] || roles?.['role-type']?.[0];
-
-			if (receptionType) {
-				notifications.recipients[index].push({
-					assignmentType: ['roleId'],
-					receptionType: [receptionType],
-					roleId,
-					roleType,
-				});
-			}
-			else {
-				notifications.recipients[index].push({
-					assignmentType: ['roleId'],
-					roleId,
-					roleType,
-				});
-			}
-		}
-
-		if (
-			item['scripted-recipient'] ||
-			(item['recipients'] &&
-				item['recipients'][0]?.['scripted-recipient'])
-		) {
-			const scriptedRecipient = item['scripted-recipient']
-				? item['scripted-recipient'][0]
-				: item['recipients'][0]['scripted-recipient'];
-
-			const script = scriptedRecipient.script;
-			const scriptLanguage = scriptedRecipient['script-language'];
-
-			if (receptionType) {
-				notifications.recipients[index].push({
-					assignmentType: ['scriptedRecipient'],
-					receptionType: [receptionType],
-					script: [script],
-					scriptLanguage: scriptLanguage || [DEFAULT_LANGUAGE],
-				});
-			}
-			else {
-				notifications.recipients[index].push({
-					assignmentType: ['scriptedRecipient'],
-					script: [script],
-					scriptLanguage: scriptLanguage || [DEFAULT_LANGUAGE],
-				});
-			}
-		}
-
-		if (!notifications.recipients[index].length) {
-			const receptionType = item.receptionType
-				? {receptionType: [item.receptionType]}
-				: {};
-
-			if (item.user || item.recipients?.[0]?.user !== undefined) {
-
-				// <recipients><user /></recipients>, nested one level deeper
-				// in a timer notification.
-
-				notifications.recipients[index].push({
-					assignmentType: ['user'],
-					...receptionType,
-				});
-			}
-			else if (
-				item.recipients !== undefined ||
-				item.receptionType !== undefined
-			) {
-
-				// An empty <recipients /> (maybe with receptionType).
-
-				notifications.recipients[index].push({
-					assignmentType: ['none'],
-					...receptionType,
-				});
-			}
-			else {
-
-				// No <recipients> in the XML: keep it that way on save.
-
-				notifications.recipients[index].push({});
-			}
-		}
 	});
 
 	return notifications;
@@ -564,6 +400,11 @@ export function parseTimers(node) {
 			node.taskTimers[index]['timer-notification']
 				? parseNotifications({
 						nodeName: 'timer-notification',
+						notificationElements: Array.from(
+							node.taskTimerElements[index].querySelectorAll(
+								'timer-notification'
+							)
+						),
 						notifications:
 							node.taskTimers[index]['timer-notification'],
 					})

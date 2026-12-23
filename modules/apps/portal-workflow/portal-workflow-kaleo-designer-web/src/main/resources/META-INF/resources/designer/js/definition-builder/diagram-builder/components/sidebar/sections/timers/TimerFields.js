@@ -4,6 +4,7 @@
  */
 
 import {ClayInput} from '@clayui/form';
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 
@@ -17,6 +18,7 @@ const TimerFields = ({
 	setTimerSections,
 	timerIdentifier,
 	timersIndex,
+	unfinished,
 }) => {
 	const [timerScale, setTimerScale] = useState(
 		durationScaleValue || 'second'
@@ -24,7 +26,7 @@ const TimerFields = ({
 	const [timerValue, setTimerValue] = useState(durationValue || '');
 
 	useEffect(() => {
-		if (timerScale && timerValue) {
+		if (timerScale) {
 			setTimerSections((previousSections) => {
 				const updatedSectios = [...previousSections];
 				const section = previousSections.find(
@@ -69,7 +71,11 @@ const TimerFields = ({
 				)}
 			</div>
 
-			<div className="form-group-item">
+			<div
+				className={classNames('form-group-item', {
+					'has-error': unfinished && !timerValue,
+				})}
+			>
 				<label htmlFor="timerValue">
 					{Liferay.Language.get('duration')}
 
@@ -96,6 +102,7 @@ TimerFields.propTypes = {
 	scaleHelpText: PropTypes.string,
 	selectedItem: PropTypes.object,
 	timersIndex: PropTypes.number,
+	unfinished: PropTypes.bool,
 	updateSelectedItem: PropTypes.func,
 };
 

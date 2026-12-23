@@ -20,6 +20,7 @@ const TimerDuration = ({
 	setTimerSections,
 	timerIdentifier,
 	timersIndex,
+	unfinished,
 }) => {
 	const [recurrence, setRecurrence] = useState(
 		!!recurrenceValue && !!recurrenceScaleValue
@@ -59,6 +60,7 @@ const TimerDuration = ({
 				setTimerSections={setTimerSections}
 				timerIdentifier={timerIdentifier}
 				timersIndex={timersIndex}
+				unfinished={unfinished}
 			/>
 
 			<div className="timers-duration-toggle">
@@ -86,6 +88,7 @@ const TimerDuration = ({
 					setTimerSections={setTimerSections}
 					timerIdentifier={timerIdentifier}
 					timersIndex={timersIndex}
+					unfinished={unfinished}
 				/>
 			)}
 		</SidebarPanel>
@@ -97,6 +100,7 @@ TimerDuration.propTypes = {
 	setTimerSections: PropTypes.func.isRequired,
 	timerIdentifier: PropTypes.string.isRequired,
 	timersIndex: PropTypes.number.isRequired,
+	unfinished: PropTypes.bool,
 };
 
 export default TimerDuration;

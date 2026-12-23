@@ -86,6 +86,14 @@ portletURL.setParameter("mvcPath", "/view.jsp");
 
 portletDisplay.setURLBack(portletURL.toString());
 
+// After a save, the previous page is an older version in the designer
+
+String cancelURL = PortalUtil.escapeRedirect(redirect);
+
+if ((cancelURL == null) || cancelURL.isEmpty()) {
+	cancelURL = portletURL.toString();
+}
+
 renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request, "new-workflow") : workflowDefinition.getTitle(LanguageUtil.getLanguageId(request)));
 %>
 
@@ -284,6 +292,8 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 								HashMapBuilder.<String, Object>put(
 									"active", active
 								).put(
+									"cancelURL", cancelURL
+								).put(
 									"canPublish", workflowDefinitionDisplayContext.canPublishWorkflowDefinition()
 								).put(
 									"content", content
@@ -295,6 +305,8 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 									"languageIds", languageIds
 								).put(
 									"name", name
+								).put(
+									"portalDefaultLanguageId", LanguageUtil.getLanguageId(LocaleUtil.getDefault())
 								).put(
 									"portletNamespace", liferayPortletResponse.getNamespace()
 								).put(

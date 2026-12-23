@@ -19,10 +19,18 @@ const ActionsInfo = ({
 		'';
 	},
 	sectionsLength,
+	setErrors,
 	setSections,
 }) => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
 	const {actions} = selectedItem.data;
+
+	const stored = actions?.name?.[index] !== undefined && {
+		description: actions.description?.[index],
+		name: actions.name[index],
+		priority: actions.priority?.[index],
+		script: actions.script?.[index],
+	};
 
 	const [script, setScript] = useState(actions?.script?.[index] || '');
 
@@ -73,7 +81,9 @@ const ActionsInfo = ({
 		actions?.executionType?.[index] ?? executionTypeOptions[0].value
 	);
 	const [name, setName] = useState(actions?.name?.[index] || '');
-	const [priority, setPriority] = useState(actions?.priority?.[index] || 1);
+	const [priority, setPriority] = useState(
+		stored ? stored.priority ?? '' : 1
+	);
 
 	const deleteSection = () => {
 		setSections((prevSections) => {
@@ -146,6 +156,7 @@ const ActionsInfo = ({
 				selectedActionType={selectedActionType}
 				selectedItem={selectedItem}
 				setDescription={setDescription}
+				setErrors={setErrors}
 				setExecutionType={setExecutionType}
 				setExecutionTypeOptions={setExecutionTypeOptions}
 				setName={setName}
@@ -153,6 +164,7 @@ const ActionsInfo = ({
 				setScript={setScript}
 				setScriptLanguage={setScriptLanguage}
 				setSelectedActionType={setSelectedActionType}
+				stored={stored || undefined}
 				updateActionInfo={updateActionInfo}
 			/>
 
@@ -191,6 +203,7 @@ ActionsInfo.propTypes = {
 	identifier: PropTypes.string.isRequired,
 	index: PropTypes.number.isRequired,
 	sectionsLength: PropTypes.number.isRequired,
+	setErrors: PropTypes.func.isRequired,
 	setSections: PropTypes.func.isRequired,
 };
 

@@ -6,7 +6,12 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useContext, useMemo} from 'react';
-import {EdgeText, getBezierPath, useStoreState} from 'react-flow-renderer';
+import {
+	EdgeText,
+	Position,
+	getBezierPath,
+	useStoreState,
+} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
@@ -42,58 +47,49 @@ function Edge(props) {
 		targetNode
 	);
 
-	const hasCollidingNode = elements.filter(
-		(element) => element.source === target && element.target === source
-	).length;
+	// Spread the transitions between the same two nodes, in either direction.
 
-	const collidedTransitionIndex = elements.findIndex(
-		(element) => element.source === target && element.target === source
+	const siblings = elements.filter(
+		(element) =>
+			(element.source === source && element.target === target) ||
+			(element.source === target && element.target === source)
 	);
 
-	const currentTransitionIndex = elements.findIndex(
-		(element) => element.id === id
-	);
+	const offset =
+		siblings.findIndex((element) => element.id === id) -
+		(siblings.length - 1) / 2;
 
-	let newSourceX = sx;
-	let newTargetX = tx;
+	const getOffsets = (position) =>
+		position === Position.Left || position === Position.Right
+			? [0, offset * 24]
+			: [offset * 80, 0];
 
-	if (hasCollidingNode) {
-		newSourceX =
-			currentTransitionIndex > collidedTransitionIndex
-				? newSourceX + 40
-				: newSourceX - 40;
-		newTargetX =
-			currentTransitionIndex > collidedTransitionIndex
-				? newTargetX + 40
-				: newTargetX - 40;
-	}
+	const [sourceOffsetX, sourceOffsetY] = getOffsets(sourcePos);
+	const [targetOffsetX, targetOffsetY] = getOffsets(targetPos);
+
+	const newSourceX = sx + sourceOffsetX;
+	const newSourceY = sy + sourceOffsetY;
+	const newTargetX = tx + targetOffsetX;
+	const newTargetY = ty + targetOffsetY;
 
 	const drawn = getBezierPath({
 		sourcePosition: sourcePos,
 		sourceX: newSourceX,
-		sourceY: sy,
+		sourceY: newSourceY,
 		targetPosition: targetPos,
 		targetX: newTargetX,
-		targetY: ty,
+		targetY: newTargetY,
 	});
 
-	// eslint-disable-next-line prefer-const
-	let [edgeCenterX, edgeCenterY] = getBezierEdgeCenter({
+	const [edgeCenterX, edgeCenterY] = getBezierEdgeCenter({
 		curvature: 0.25,
 		sourcePosition: sourcePos,
 		sourceX: newSourceX,
-		sourceY: sy,
+		sourceY: newSourceY,
 		targetPosition: targetPos,
 		targetX: newTargetX,
-		targetY: ty,
+		targetY: newTargetY,
 	});
-
-	if (hasCollidingNode) {
-		edgeCenterY =
-			currentTransitionIndex > collidedTransitionIndex
-				? edgeCenterY + 21
-				: edgeCenterY - 21;
-	}
 
 	const selected = selectedItem?.id === id;
 
@@ -127,7 +123,11 @@ function Edge(props) {
 				labelStyle={{fontWeight: 600}}
 				onClick={() => setSelectedItem(props)}
 				x={edgeCenterX}
-				y={edgeCenterY}
+				y={
+					edgeCenterY +
+					offset * 42 -
+					(sourceOffsetY + targetOffsetY) / 2
+				}
 			/>
 		</g>
 	);

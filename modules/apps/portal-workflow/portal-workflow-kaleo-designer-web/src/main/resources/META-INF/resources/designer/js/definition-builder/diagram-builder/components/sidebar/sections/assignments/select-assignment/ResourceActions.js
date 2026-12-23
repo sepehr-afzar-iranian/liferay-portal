@@ -9,6 +9,7 @@ import React, {useContext, useEffect, useState} from 'react';
 
 import {DiagramBuilderContext} from '../../../../../DiagramBuilderContext';
 import SidebarPanel from '../../../SidebarPanel';
+import {hasResourceAction} from '../../utils';
 
 const ResourceActions = () => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
@@ -19,7 +20,7 @@ const ResourceActions = () => {
 			...previousValue,
 			data: {
 				...previousValue.data,
-				assignments: value.trim()
+				assignments: hasResourceAction(value)
 					? {
 							assignmentType: ['resourceActions'],
 							resourceAction: value,

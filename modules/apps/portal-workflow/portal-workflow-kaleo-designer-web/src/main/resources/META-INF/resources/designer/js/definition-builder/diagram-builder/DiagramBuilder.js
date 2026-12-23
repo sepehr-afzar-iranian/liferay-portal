@@ -119,6 +119,15 @@ export default function DiagramBuilder({content, readOnly = false}) {
 	};
 
 	const onDragOver = (event) => {
+
+		// Files and text can be dragged too; never let the browser open them.
+
+		event.preventDefault();
+
+		if (!elementRectangle) {
+			return;
+		}
+
 		const reactFlowBounds =
 			reactFlowWrapperRef.current.getBoundingClientRect();
 
@@ -137,13 +146,21 @@ export default function DiagramBuilder({content, readOnly = false}) {
 			getCollidingElements(elements, elementRectangle, position)
 		);
 
-		event.preventDefault();
-
 		event.dataTransfer.dropEffect = 'move';
 	};
 
 	const onDrop = useCallback(
 		(event) => {
+			event.preventDefault();
+
+			const type = event.dataTransfer.getData('application/reactflow');
+
+			if (!nodeTypes[type]) {
+				setCollidingElements(null);
+
+				return;
+			}
+
 			const reactFlowBounds =
 				reactFlowWrapperRef.current.getBoundingClientRect();
 
@@ -162,12 +179,6 @@ export default function DiagramBuilder({content, readOnly = false}) {
 				!getCollidingElements(elements, elementRectangle, position)
 					.length
 			) {
-				event.preventDefault();
-
-				const type = event.dataTransfer.getData(
-					'application/reactflow'
-				);
-
 				const data = {
 					newNode: true,
 				};
@@ -332,7 +343,10 @@ export default function DiagramBuilder({content, readOnly = false}) {
 
 							setSelectedItemNewId(null);
 
-							setSelectedItem(element);
+							setSelectedItem({
+								...element,
+								renamedFrom: selectedItem.id,
+							});
 						}
 						else if (isEdge(element)) {
 							element = {

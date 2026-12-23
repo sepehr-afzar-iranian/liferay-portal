@@ -51,6 +51,7 @@ export default function SidebarHeader({
 		if (
 			(event.key === 'Backspace' || event.key === 'Delete') &&
 			contentName !== 'assignments' &&
+			showDeleteButton &&
 			!document.querySelectorAll('.form-control:focus').length &&
 			!document.querySelectorAll('.form-control-tag-group:focus-within')
 				.length &&

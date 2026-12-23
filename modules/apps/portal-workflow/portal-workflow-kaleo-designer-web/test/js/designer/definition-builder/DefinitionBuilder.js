@@ -217,11 +217,12 @@ describe('The DefinitionBuilder component should', () => {
 
 		click(getNode('start'));
 
-		const nameInput = getNameInput();
-
-		const startNodeName = nameInput.value;
+		const startNodeName = getNameInput().value;
 
 		click(getNode('end'));
+
+		const nameInput = getNameInput();
+
 		clear(nameInput);
 		await userEvent.type(nameInput, startNodeName);
 

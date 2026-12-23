@@ -34,6 +34,10 @@ XMLDefinition.prototype = {
 		return this.error;
 	},
 
+	getElement(tagName, index) {
+		return this.definitionDoc.getElementsByTagName(tagName)[index];
+	},
+
 	forEachField(fn) {
 		const instance = this;
 

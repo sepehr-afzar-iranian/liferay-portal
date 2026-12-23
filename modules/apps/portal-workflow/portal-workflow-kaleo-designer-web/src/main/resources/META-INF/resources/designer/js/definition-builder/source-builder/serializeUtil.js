@@ -110,7 +110,7 @@ function appendXMLActions(
 				)
 			);
 
-			if (isValidValue(priority, index)) {
+			if (isValidValue(priority, index) && priority[index] !== '') {
 				buffer.push(
 					createTagWithEscapedContent('priority', priority[index])
 				);
@@ -188,11 +188,17 @@ function appendXMLAssignments(
 		if (assignmentType === 'resourceActions') {
 			const xmlResourceAction = XMLUtil.createObj('resourceActions');
 
-			const resourceAction = dataAssignments.resourceAction;
-
 			buffer.push(
 				xmlResourceAction.open,
-				createTagWithEscapedContent('resourceAction', resourceAction),
+				...String(dataAssignments.resourceAction)
+					.split(/[\s,]+/)
+					.filter(Boolean)
+					.map((resourceAction) =>
+						createTagWithEscapedContent(
+							'resourceAction',
+							resourceAction
+						)
+					),
 				xmlResourceAction.close
 			);
 		}
@@ -439,26 +445,9 @@ function appendXMLNotifications(buffer, notifications, nodeName) {
 				});
 			}
 
-			let currentRecipients = recipients;
-
-			if (Array.isArray(recipients[0]) && recipients.length === 1) {
-				currentRecipients = recipients[0];
-			}
-
-			if (
-				Array.isArray(currentRecipients) &&
-				Array.isArray(currentRecipients[index])
-			) {
-				for (const recipientsIndex in currentRecipients[index]) {
-					appendXMLRecipients(
-						buffer,
-						currentRecipients[index][recipientsIndex]
-					);
-				}
-			}
-			else {
-				appendXMLRecipients(buffer, currentRecipients[index]);
-			}
+			[]
+				.concat(recipients[index])
+				.forEach((item) => appendXMLRecipients(buffer, item));
 
 			if (isValidValue(executionType, index)) {
 				buffer.push(

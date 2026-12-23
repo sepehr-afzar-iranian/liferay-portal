@@ -29,6 +29,7 @@ import submitDefinition from './util/submitDefinition';
  * - active: boolean. The definition is published: Publish reads "update" and
  *   Save is hidden. Default false.
  * - canPublish: boolean. Show Publish/Update. Default true.
+ * - cancelURL: string. Where Cancel goes; the previous page when missing.
  * - content: string. The stored definition XML; '' for a new workflow.
  * - defaultLanguageId: string. The title's own default locale (from the title
  *   XML); only picks which translation shows as the title placeholder. ''
@@ -38,6 +39,8 @@ import submitDefinition from './util/submitDefinition';
  *   [defaultLanguageId].
  * - name: string. The stored definition name, posted back as `name` (it can
  *   differ from the XML <name>); '' for a new workflow.
+ * - portalDefaultLanguageId: string. The locale in which publishing requires a
+ *   title.
  * - portletNamespace: string. Prefix of the posted parameters.
  * - publishURL: string. The deploy action URL.
  * - readOnly: boolean. View only: nothing is editable and Save/Publish are
@@ -65,11 +68,13 @@ const diagramCannotLoad = (paths) =>
 export default function DefinitionBuilder({
 	active = false,
 	canPublish = true,
+	cancelURL = '',
 	content = '',
 	defaultLanguageId: titleLanguageId = '',
 	displayNames,
 	languageIds = [defaultLanguageId],
 	name = '',
+	portalDefaultLanguageId = '',
 	portletNamespace = '',
 	publishURL = '',
 	readOnly = false,
@@ -194,6 +199,30 @@ export default function DefinitionBuilder({
 		setSourceView(false);
 	};
 
+	// Publishing requires a title in the portal default language.
+
+	const getTranslations = () => {
+		const title = [
+			definitionTitleTranslations[
+				selectedLanguageId || defaultLanguageId
+			],
+			...Object.values(definitionTitleTranslations),
+		].find((translation) => translation?.trim());
+
+		if (
+			!portalDefaultLanguageId ||
+			!title ||
+			definitionTitleTranslations[portalDefaultLanguageId]?.trim()
+		) {
+			return definitionTitleTranslations;
+		}
+
+		return {
+			...definitionTitleTranslations,
+			[portalDefaultLanguageId]: title,
+		};
+	};
+
 	const submit = (action) => {
 		// Before setSubmitting, so that a throw does not disable Save for good.
 
@@ -208,7 +237,7 @@ export default function DefinitionBuilder({
 			content: submittedContent,
 			name,
 			portletNamespace,
-			translations: definitionTitleTranslations,
+			translations: getTranslations(),
 			url: action === 'publish' ? publishURL : saveURL,
 			version,
 		});
@@ -240,6 +269,7 @@ export default function DefinitionBuilder({
 					<UpperToolbar
 						active={active}
 						canPublish={canPublish}
+						cancelURL={cancelURL}
 						displayNames={displayNames}
 						titleLanguageId={titleLanguageId}
 						languageIds={languageIds}
@@ -306,11 +336,13 @@ export default function DefinitionBuilder({
 DefinitionBuilder.propTypes = {
 	active: PropTypes.bool,
 	canPublish: PropTypes.bool,
+	cancelURL: PropTypes.string,
 	content: PropTypes.string,
 	defaultLanguageId: PropTypes.string,
 	displayNames: PropTypes.arrayOf(PropTypes.string),
 	languageIds: PropTypes.arrayOf(PropTypes.string),
 	name: PropTypes.string,
+	portalDefaultLanguageId: PropTypes.string,
 	portletNamespace: PropTypes.string,
 	publishURL: PropTypes.string,
 	readOnly: PropTypes.bool,

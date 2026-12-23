@@ -26,6 +26,7 @@ const Timer = ({
 	timerActions,
 	timerIdentifier,
 	timersIndex,
+	unfinished,
 }) => {
 	const {selectedItem} = useContext(DiagramBuilderContext);
 	const [actionSections, setActionSections] = useState(
@@ -86,6 +87,7 @@ const Timer = ({
 				setTimerSections={setTimerSections}
 				timerIdentifier={timerIdentifier}
 				timersIndex={timersIndex}
+				unfinished={unfinished}
 			/>
 
 			<TimerDuration
@@ -97,6 +99,7 @@ const Timer = ({
 				setTimerSections={setTimerSections}
 				timerIdentifier={timerIdentifier}
 				timersIndex={timersIndex}
+				unfinished={unfinished}
 			/>
 
 			{actionSections.map((actionData, index) => (
@@ -150,6 +153,7 @@ Timer.propTypes = {
 	timerActions: PropTypes.array,
 	timerIdentifier: PropTypes.string.isRequired,
 	timersIndex: PropTypes.number.isRequired,
+	unfinished: PropTypes.bool,
 };
 
 export default Timer;

@@ -38,6 +38,7 @@ const SelectActionType = ({
 			updatedSections.splice(actionSectionsIndex, 1, {
 				actionType: value,
 				identifier: `${Date.now()}-${actionSectionsIndex}`,
+				typeChanged: true,
 			});
 
 			return updatedSections;

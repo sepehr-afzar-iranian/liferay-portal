@@ -41,7 +41,9 @@ DeserializeUtil.prototype = {
 		});
 
 		instance.definition.forEachField((tagName, fieldData) => {
-			fieldData.results.forEach((node) => {
+			fieldData.results.forEach((node, index) => {
+				const element = instance.definition.getElement(tagName, index);
+
 				if (node.actions?.length) {
 
 					// An empty <template/> is still a notification.
@@ -49,6 +51,14 @@ DeserializeUtil.prototype = {
 					const isNotification = (item) =>
 						item.template !== undefined ||
 						item['notification-type'] !== undefined;
+
+					const actionElements = Array.from(element.children).find(
+						(child) => child.tagName === 'actions'
+					).children;
+
+					node.notificationElements = Array.from(
+						actionElements
+					).filter((_, index) => isNotification(node.actions[index]));
 
 					node.notifications = node.actions.filter(isNotification);
 
@@ -95,6 +105,10 @@ DeserializeUtil.prototype = {
 						data.assignments = parseAssignments(node);
 					}
 					if (node.taskTimers) {
+						node.taskTimerElements = element.querySelectorAll(
+							'task-timer'
+						);
+
 						data.taskTimers = parseTimers(node);
 					}
 

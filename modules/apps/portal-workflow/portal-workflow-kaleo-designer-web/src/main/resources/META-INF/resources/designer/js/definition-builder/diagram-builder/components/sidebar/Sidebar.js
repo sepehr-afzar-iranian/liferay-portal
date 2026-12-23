@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {isEdge, isNode} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
@@ -139,6 +139,14 @@ export const contents = {
 	},
 };
 
+const getItemContentName = (item) => {
+	if (!item?.id) {
+		return '';
+	}
+
+	return isEdge(item) ? 'transition' : item.type;
+};
+
 const errorsDefaultValues = {
 	id: false,
 };
@@ -152,7 +160,32 @@ export default function Sidebar() {
 		setSelectedItemNewId,
 		setSelectedTransitionNewName,
 	} = useContext(DiagramBuilderContext);
-	const [contentName, setContentName] = useState('');
+
+	// The sections keep what they show in their state, so every selected item
+	// gets its own. The ID of a node is its name, which can be changed.
+
+	const itemRef = useRef({key: 0});
+
+	if (itemRef.current.id !== selectedItem?.id) {
+		const {id, key} = itemRef.current;
+
+		itemRef.current = {
+			id: selectedItem?.id,
+			key: id && selectedItem?.renamedFrom === id ? key : key + 1,
+		};
+	}
+
+	const itemKey = itemRef.current.key;
+
+	const [openContent, setOpenContent] = useState({});
+
+	const contentName =
+		openContent.itemKey === itemKey
+			? openContent.name
+			: getItemContentName(selectedItem);
+
+	const setContentName = (name) => setOpenContent({itemKey, name});
+
 	const [errors, setErrors] = useState(errorsDefaultValues);
 
 	const clearErrors = () => {
@@ -170,7 +203,7 @@ export default function Sidebar() {
 		setBlockingError(() => {
 			if (
 				errors?.id?.empty === true ||
-				errors?.unfinishedRecipients?.length
+				errors?.unfinishedFields?.length
 			) {
 				return {
 					errorMessage: Liferay.Language.get(
@@ -198,20 +231,14 @@ export default function Sidebar() {
 	useEffect(() => {
 		clearErrors();
 
-		let contentKey = '';
-
 		if (selectedItem?.id) {
 			if (isNode(selectedItem)) {
 				setSelectedItemNewId(null);
-				contentKey = selectedItem?.type;
 			}
 			else if (isEdge(selectedItem)) {
 				setSelectedTransitionNewName(null);
-				contentKey = 'transition';
 			}
 		}
-
-		setContentName(contentKey);
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [selectedItem?.id, setSelectedItemNewId, setSelectedTransitionNewName]);
@@ -242,7 +269,7 @@ export default function Sidebar() {
 					return (
 						<SectionComponent
 							errors={errors}
-							key={sectionKey}
+							key={`${itemKey}-${sectionKey}`}
 							sections={content?.sections || []}
 							setContentName={setContentName}
 							setErrors={setErrors}

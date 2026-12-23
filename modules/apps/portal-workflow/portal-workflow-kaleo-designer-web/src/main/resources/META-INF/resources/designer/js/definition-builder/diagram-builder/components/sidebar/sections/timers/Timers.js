@@ -7,26 +7,20 @@ import React, {useContext, useEffect, useRef, useState} from 'react';
 
 import {DEFAULT_LANGUAGE} from '../../../../../source-builder/constants';
 import {DiagramBuilderContext} from '../../../../DiagramBuilderContext';
-import {hasUser, toUserReference} from '../../../../util/lookup';
+import {toUserReference} from '../../../../util/lookup';
+import useUnfinishedFields from '../shared-components/useUnfinishedFields';
 import Timer from './Timer';
+import {getStorableTimer, isTimerBlank, isTimerFinished} from './utils';
 
-// Unfinished actions stay in the panel but are not stored: the schema wants a
-// name for actions and notifications, and a role ID for a role. A reassignment
-// to nobody in particular would go to the creator or be empty.
+const isUnfinished = (section) =>
+	!isTimerBlank(section) && !isTimerFinished(section);
 
-const isReassignmentFinished = {
-	resourceActions: ({resourceAction}) =>
-		[].concat(resourceAction || []).some((action) => action.trim()),
-	roleId: ({roleId}) => !!roleId,
-	roleType: ({sectionData}) =>
-		!!sectionData?.some(({roleName}) => roleName),
-	user: ({sectionData}) => hasUser(sectionData),
-};
+// The panel changes actions in place.
 
-const isFinished = (action) =>
-	action.actionType === 'reassignments'
-		? isReassignmentFinished[action.assignmentType]?.(action) ?? true
-		: action.name !== undefined;
+const copy = (section) => ({
+	...section,
+	timerActions: section.timerActions.map((action) => ({...action})),
+});
 
 const Timers = ({sections, setContentName, setErrors}) => {
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
@@ -35,6 +29,9 @@ const Timers = ({sections, setContentName, setErrors}) => {
 	]);
 
 	const mounted = useRef(false);
+	const storedSections = useRef({});
+
+	useUnfinishedFields(setErrors, timerSections.some(isUnfinished));
 
 	useEffect(() => {
 		// Opening the sidebar must not rewrite the stored timers.
@@ -46,12 +43,15 @@ const Timers = ({sections, setContentName, setErrors}) => {
 		}
 
 		const serializableSections = timerSections
-			.filter(({duration, durationScale}) => duration && durationScale)
-			.map((section) => ({
-				...section,
-				timerActions: (section.timerActions || []).filter(isFinished),
-			}))
-			.filter(({timerActions}) => timerActions.length);
+			.filter(({timerActions}) => timerActions)
+			.map((section) =>
+				getStorableTimer(
+					section,
+					storedSections.current[section.identifier]
+				)
+			)
+			.filter(Boolean);
+
 		let taskTimers;
 		if (serializableSections.length !== 0) {
 			taskTimers = {
@@ -215,7 +215,10 @@ const Timers = ({sections, setContentName, setErrors}) => {
 									({notificationTypes}) => notificationTypes
 								),
 								recipients: filteredTimerActions.map(
-									({recipients}) => recipients
+									({otherRecipients = [], recipients}) => [
+										recipients,
+										...otherRecipients,
+									]
 								),
 								template: filteredTimerActions.map(
 									({template}) => template
@@ -412,8 +415,10 @@ const Timers = ({sections, setContentName, setErrors}) => {
 					(entry) => entry[0] === 'recipients'
 				)[1][index];
 
+				// The panel only shows the first recipient, so keep the others.
+
 				if (Array.isArray(recipients)) {
-					recipients = recipients[0];
+					[recipients, ...section.otherRecipients] = recipients;
 				}
 
 				section.recipients = recipients;
@@ -463,6 +468,8 @@ const Timers = ({sections, setContentName, setErrors}) => {
 				}
 
 				deserializedSections.push(section);
+
+				storedSections.current[section.identifier] = copy(section);
 			}
 
 			setTimerSections(deserializedSections);
@@ -489,6 +496,7 @@ const Timers = ({sections, setContentName, setErrors}) => {
 					timerActions={timerData.timerActions}
 					timerIdentifier={timerData.identifier}
 					timersIndex={index}
+					unfinished={isUnfinished(timerData)}
 				/>
 			))}
 		</div>

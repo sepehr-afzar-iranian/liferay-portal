@@ -4,7 +4,13 @@
  */
 
 import '@testing-library/jest-dom/extend-expect';
-import {act, cleanup, fireEvent, wait} from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	createEvent,
+	fireEvent,
+	wait,
+} from '@testing-library/react';
 import fs from 'fs';
 import path from 'path';
 
@@ -126,6 +132,14 @@ const openNotifications = async (names) => {
 	await clickNode('Review');
 	await click(getButton(names));
 };
+
+const expectBlocked = (blocked) =>
+	['save', 'publish'].forEach((name) =>
+		expect(getButton(name).disabled).toBe(blocked)
+	);
+
+const setDuration = (index, value) =>
+	type(document.querySelectorAll('[type="number"]')[index], value);
 
 describe('Editing in the diagram and saving should', () => {
 	const originalFetch = global.fetch;
@@ -535,7 +549,7 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(doc, 'blocking')).toEqual([]);
 		});
 
-		it('leave out a timer whose only action is unfinished (I4)', async () => {
+		it('wait for the only action of a timer (I4)', async () => {
 			await renderDesigner({
 				content: timer(
 					'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>'
@@ -546,7 +560,11 @@ describe('Editing in the diagram and saving should', () => {
 			await click(getButton('Duration: 1 day'));
 			await type($('#action-type'), 'timerNotifications');
 
-			expect(texts(await save(), 'task-timer')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'timer-action > name')).toEqual(['x']);
 		});
 
 		it('keep unlisted notification types and unknown recipients (I3, I7)', async () => {
@@ -655,12 +673,16 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(doc, 'reassignments')).toEqual([]);
 		});
 
-		it('leave out a role reassignment without a role (N3)', async () => {
+		it('wait for the role of a reassignment (N3)', async () => {
 			await openTimer(action('a0'));
 
 			await click(getButton('new-action'));
 			await type(byId('action-type')[1], 'reassignments');
 			await type($('#reassignment-type'), 'roleId');
+
+			expectBlocked(true);
+
+			await click(getButton('back'));
 
 			const doc = await save();
 
@@ -691,13 +713,17 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(doc, 'recipients > user')).toEqual(['']);
 		});
 
-		it('drop the last finished action when only a blank one stays', async () => {
+		it('wait for an action when only a blank one stays', async () => {
 			await openTimer(action('a0'));
 
 			await click(getButton('new-action'));
 			await click($('.delete-button'));
 
-			expect(texts(await save(), 'timer-action')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'timer-action > name')).toEqual(['a0']);
 		});
 	});
 
@@ -1001,14 +1027,20 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(await save(), 'task > assignments')).toEqual([]);
 		});
 
-		it('leave out a timer reassignment whose script was erased', async () => {
+		it('wait for the script of a timer reassignment that was erased', async () => {
 			await openTimer();
 			await click(getButton('script'));
 			await eraseCode();
 			await click(getButton('back'));
 
 			expect(getButton('ADD-SOURCE-CODE')).toBeTruthy();
-			expect(texts(await save(), 'reassignments')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'reassignments script')).toEqual([
+				'run',
+			]);
 		});
 
 		it('leave out a condition script of only spaces', async () => {
@@ -1034,8 +1066,18 @@ describe('Editing in the diagram and saving should', () => {
 			await clickNode('Review');
 			await click(getButton('one'));
 			await type($('#script'), '  ');
+
+			expectBlocked(true);
+
 			await type($('#script'), 'run');
+
+			expectBlocked(false);
+
 			await type($('#name'), '  ');
+
+			expectBlocked(true);
+
+			await click(getButton('back'));
 
 			const doc = await save();
 
@@ -1059,12 +1101,18 @@ describe('Editing in the diagram and saving should', () => {
 			expect(texts(await save(), 'reassignments script')).toEqual(['x']);
 		});
 
-		it('leave out a timer whose only reassignment script was deleted', async () => {
+		it('wait for the only reassignment script of a timer that was deleted', async () => {
 			await openTimer();
 
 			await click($('.current-node-data-area .trash-button'));
 
-			expect(texts(await save(), 'task-timers')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'reassignments script')).toEqual([
+				'run',
+			]);
 		});
 
 		it('not assign the task to the creator while a script is missing', async () => {
@@ -1160,9 +1208,6 @@ describe('Editing in the diagram and saving should', () => {
 			await click($('.sidebar-header button'));
 		};
 
-		const setDuration = (index, value) =>
-			type(document.querySelectorAll('[type="number"]')[index], value);
-
 		it('keep a timer script that is written before the duration', async () => {
 			await renderDesigner({content: getDefinition(ASSIGNED)});
 
@@ -1175,6 +1220,7 @@ describe('Editing in the diagram and saving should', () => {
 			await addScriptedTimer(0);
 			await addSourceCode(0, 'x');
 			await setDuration(0, '2');
+			await type($('#timerName'), 'new');
 
 			expect(texts(await save(), 'reassignments script')).toEqual(['x']);
 		});
@@ -1186,6 +1232,7 @@ describe('Editing in the diagram and saving should', () => {
 			await addScriptedTimer(1);
 			await addSourceCode(0, 'x');
 			await setDuration(1, '2');
+			await type(byId('timerName')[1], 'new');
 
 			expect(texts(await save(), 'reassignments script')).toEqual([
 				'run',
@@ -1209,6 +1256,8 @@ describe('Editing in the diagram and saving should', () => {
 			await addSourceCode(1, 'second');
 			await addSourceCode(0, 'first');
 			await setDuration(0, '1');
+			await type(byId('timerName')[0], 'first');
+			await type(byId('timerName')[1], 'second');
 
 			expect(texts(await save(), 'reassignments script')).toEqual([
 				'first',
@@ -1375,7 +1424,11 @@ describe('Editing in the diagram and saving should', () => {
 			await click(getButton('Duration: 1 day'));
 			await type($('#resource-actions'), ' ');
 
-			expect(texts(await save(), 'reassignments')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'resource-action')).toEqual(['VIEW']);
 		});
 
 		it('or keep the old role when its type is typed again', async () => {
@@ -1402,7 +1455,11 @@ describe('Editing in the diagram and saving should', () => {
 			await type($('#role-type'), 'si');
 
 			expect($('#role-type')).toHaveValue('si');
-			expect(texts(await save(), 'reassignments')).toEqual([]);
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'reassignments name')).toEqual(['Boss']);
 		});
 
 		it('unless the asset creator is picked', async () => {
@@ -1437,17 +1494,18 @@ describe('Editing in the diagram and saving should', () => {
 				await click(getButton('Duration: 1 day'));
 				await type($('#reassignment-type'), reassignmentType);
 
-				expect(texts(await save(), 'task-timers')).toEqual([]);
+				expectBlocked(true);
+
+				await click(getButton('back'));
+
+				expect(texts(await save(), 'reassignments role-id')).toEqual([
+					'10',
+				]);
 			});
 		});
 	});
 
 	describe('wait for an unfinished recipient', () => {
-		const expectBlocked = (blocked) =>
-			['save', 'publish'].forEach((name) =>
-				expect(getButton(name).disabled).toBe(blocked)
-			);
-
 		const openTimer = async () => {
 			await clickNode('Review');
 			await click(getButton('Duration: 1 day'));
@@ -1892,4 +1950,587 @@ describe('Editing in the diagram and saving should', () => {
 			expect(getDefaults(await save())).toEqual(['false', 'true']);
 		});
 	});
+
+	describe('for several recipients of a notification', () => {
+		const add = (content, recipients) =>
+			content.replace('<recipients><user /></recipients>', recipients);
+
+		const RECIPIENTS = `<recipients receptionType="cc">${emails(
+			'a'
+		)}</recipients><recipients>${BOSS}</recipients><recipients receptionType="bcc">${roleId(
+			10
+		)}</recipients>`;
+
+		const getRecipients = (doc) =>
+			Array.from(doc.querySelectorAll('recipients')).map((element) => [
+				element.getAttribute('receptionType'),
+				element.textContent.replace(/\s/g, ''),
+			]);
+
+		const STORED = [
+			['cc', 'a@liferay.com'],
+			[null, 'regularBoss'],
+			['bcc', '10'],
+		];
+
+		const kinds = {
+			node: [notify, 'one,two', 'one'],
+			timer: [timerNotify, 'Duration: 1 day', 'Duration: 1 day'],
+		};
+
+		Object.entries(kinds).forEach(([kind, [getContent, both, single]]) => {
+			it(`of a ${kind}, keep how each of them is notified`, async () => {
+				await renderDesigner({
+					content: add(
+						getContent({name: 'one'}, {name: 'two'}),
+						RECIPIENTS
+					),
+				});
+
+				await clickNode('Review');
+				await click(getButton(both));
+
+				expect(getRecipients(await save())).toEqual([
+					...STORED,
+					[null, ''],
+				]);
+			});
+
+			it(`of a ${kind}, keep them when another notification is deleted`, async () => {
+				await renderDesigner({
+					content: add(
+						getContent({name: 'one'}, {name: 'two'}),
+						RECIPIENTS
+					),
+				});
+
+				await clickNode('Review');
+				await click(getButton(both));
+				await click(
+					Array.from(
+						document.querySelectorAll('.delete-button')
+					).pop()
+				);
+
+				expect(getRecipients(await save())).toEqual(STORED);
+			});
+
+			it(`of a ${kind}, only replace the one that is shown`, async () => {
+				await renderDesigner({
+					content: add(getContent({name: 'one'}), RECIPIENTS),
+				});
+
+				await clickNode('Review');
+				await click(getButton(single));
+				await type($('#recipient-type'), 'assetCreator');
+
+				expect(getRecipients(await save())).toEqual([
+					['cc', ''],
+					...STORED.slice(1),
+				]);
+			});
+		});
+	});
+
+	describe('for another node of the same type', () => {
+		it('show and change its own script', async () => {
+			const condition = (name, target) =>
+				`<condition><name>${name}</name><metadata><![CDATA[{"xy": [${
+					name === 'c1' ? 0 : 400
+				}, 200]}]]></metadata><script>script of ${name}</script><script-language>groovy</script-language><transitions><transition><name>yes</name><target>${target}</target><default>true</default></transition></transitions></condition>`;
+
+			await renderDesigner({
+				content: getDefinition(ASSIGNED)
+					.replace(
+						/<task>[^]*<\/task>/,
+						condition('c1', 'c2') + condition('c2', 'finish')
+					)
+					.replace('Review', 'c1'),
+			});
+
+			await clickNode('c1');
+			await clickNode('c2');
+
+			expect($('#nodeScript')).toHaveValue('script of c2');
+
+			await type($('#nodeScript'), 'new');
+
+			expect(texts(await save(), 'condition > script')).toEqual([
+				'script of c1',
+				'new',
+			]);
+		});
+
+		it('show its own timers, not an open panel', async () => {
+			const content = timer(
+				`<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>`
+			);
+			const [task] = content.match(/<task>[^]*<\/task>/);
+
+			await renderDesigner({
+				content: content.replace(
+					task,
+					task +
+						task
+							.replace('Review', 'Other')
+							.replace('[0, 200]', '[400, 200]')
+							.replace('<duration>1<', '<duration>7<')
+				),
+			});
+
+			await clickNode('Review');
+
+			expect(getButton('Duration: 1 day')).toBeTruthy();
+
+			await clickNode('Other');
+
+			expect(getButton('Duration: 7 day')).toBeTruthy();
+
+			await click(getButton('Duration: 7 day'));
+			await clickNode('Review');
+
+			expect(getButton('Duration: 1 day')).toBeTruthy();
+			expect($('#timerName')).toBeFalsy();
+		});
+
+		it('keep the name field while a name is typed', async () => {
+			await renderDesigner({content: getDefinition(ASSIGNED)});
+
+			await clickNode('Review');
+
+			const input = $('#workflowDefinitionBaseNodeName');
+
+			for (const name of ['Review 2', 'Review 23']) {
+				fireEvent.change(input, {target: {value: name}});
+
+				await flush();
+
+				expect($('#workflowDefinitionBaseNodeName')).toBe(input);
+			}
+
+			expect(texts(await save(), 'task > name')).toEqual(['Review 23']);
+		});
+	});
+
+	describe('wait for the required fields', () => {
+		const ACTION =
+			'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>';
+
+		const openTimer = async () => {
+			await renderDesigner({content: timer(ACTION)});
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		const addTimer = async () => {
+			await openTimer();
+			await click(getButton('new-timer'));
+
+			expectBlocked(false);
+
+			await type(byId('name')[1], 'z');
+
+			expectBlocked(true);
+
+			await type(byId('type')[1], 'groovy');
+			await type(byId('script')[1], 'z');
+		};
+
+		it('of a new timer without a duration', async () => {
+			await addTimer();
+			await type(byId('timerName')[1], 'escalate');
+
+			expectBlocked(true);
+			expect(document.querySelectorAll('.has-error')).toHaveLength(1);
+
+			await setDuration(2, '2');
+
+			expectBlocked(false);
+
+			expect(texts(await save(), 'task-timer > name')).toEqual([
+				'timer',
+				'escalate',
+			]);
+		});
+
+		it('of a new timer without a name', async () => {
+			await addTimer();
+			await setDuration(2, '2');
+
+			expectBlocked(true);
+
+			await type(byId('timerName')[1], 'escalate');
+
+			expectBlocked(false);
+		});
+
+		['', '9'].forEach((recurrence) =>
+			it(`of a timer whose ${
+				recurrence ? 'recurrence' : 'duration'
+			} is emptied, and keep the old one`, async () => {
+				await renderDesigner({
+					content: timer(
+						ACTION,
+						recurrence &&
+							`<recurrence><duration>${recurrence}</duration><scale>day</scale></recurrence>`
+					),
+				});
+
+				await clickNode('Review');
+				await click($('.current-node-data-area.mb-3 button'));
+				await setDuration(recurrence ? 1 : 0, '');
+
+				expectBlocked(true);
+
+				await click(getButton('back'));
+
+				expectBlocked(false);
+
+				expect(texts(await save(), 'duration')).toEqual(
+					['1', recurrence].filter(Boolean)
+				);
+			})
+		);
+
+		it('of a timer whose name is emptied, and keep the old one', async () => {
+			await openTimer();
+			await type($('#timerName'), '');
+
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expect(texts(await save(), 'task-timer > name')).toEqual(['timer']);
+		});
+
+		it('of an action whose type is changed next to a finished one', async () => {
+			await renderDesigner({
+				content: timer(
+					ACTION +
+						'<timer-notification><name>n0</name><template>t</template><template-language>text</template-language><notification-type>email</notification-type><recipients><user /></recipients></timer-notification>'
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+			await type(byId('action-type')[1], 'timerActions');
+
+			expectBlocked(true);
+
+			await click(getButton('back'));
+			await click(getButton('Duration: 1 day'));
+
+			expectBlocked(false);
+
+			await type(byId('action-type')[0], 'timerNotifications');
+
+			expectBlocked(true);
+		});
+
+		[
+			'<user />',
+			roleId(10),
+			BOSS,
+			emails('a', 'gone'),
+			'<resource-actions><resource-action>VIEW</resource-action></resource-actions>',
+			'<scripted-assignment><script>run</script><script-language>groovy</script-language></scripted-assignment>',
+		].forEach((reassignment) =>
+			it(`but not of a stored timer that is only opened: ${reassignment}`, async () => {
+				await renderDesigner({
+					content: timer(
+						`<reassignments>${reassignment}</reassignments>`
+					),
+				});
+
+				await clickNode('Review');
+				await click(getButton('Duration: 1 day'));
+
+				expectBlocked(false);
+			})
+		);
+
+		it('of an action whose language is changed, and keep the old one', async () => {
+			await renderDesigner({
+				content: getDefinition(
+					`<actions>${getAction('one')}</actions>${ASSIGNED}`
+				),
+			});
+
+			await clickNode('Review');
+			await click(getButton('one'));
+
+			expectBlocked(false);
+
+			await type($('#type'), 'java');
+
+			expectBlocked(true);
+
+			await click(getButton('back'));
+
+			expectBlocked(false);
+
+			const doc = await save();
+
+			expect(texts(doc, 'action > script')).toEqual(['run']);
+			expect(texts(doc, 'action > script-language')).toEqual(['groovy']);
+		});
+
+		Object.entries({
+			node: [notify, 'one'],
+			timer: [timerNotify, 'Duration: 1 day'],
+		}).forEach(([kind, [getContent, button]]) =>
+			['notificationName', 'template'].forEach((id) =>
+				it(`of a notification of a ${kind} whose ${id} is emptied`, async () => {
+					await renderDesigner({content: getContent({name: 'one'})});
+
+					await clickNode('Review');
+					await click(getButton(button));
+
+					expectBlocked(false);
+
+					await type($(`#${id}`), '');
+
+					expectBlocked(true);
+
+					await type($(`#${id}`), 'new');
+
+					expectBlocked(false);
+				})
+			)
+		);
+
+		Object.entries({
+			node: [notify, 'one'],
+			timer: [timerNotify, 'Duration: 1 day'],
+		}).forEach(([kind, [getContent, button]]) =>
+			it(`of a notification of a ${kind} without a type`, async () => {
+				await renderDesigner({content: getContent({name: 'one'})});
+
+				await clickNode('Review');
+				await click(getButton(button));
+
+				expectBlocked(false);
+
+				await click(
+					$('.sidebar [aria-label="Clear"], .sidebar .label .close')
+				);
+
+				expectBlocked(true);
+			})
+		);
+	});
+
+	describe('for the priority of an action', () => {
+		const PRIORITY = getAction('one').replace(
+			'<execution-type>',
+			'<priority>3</priority><execution-type>'
+		);
+
+		['node', 'timer'].forEach((kind) =>
+			it(`of a ${kind}, post none or a whole number`, async () => {
+				await renderDesigner({
+					content:
+						kind === 'node'
+							? getDefinition(
+									`<actions>${PRIORITY}</actions>${ASSIGNED}`
+							  )
+							: timer(
+									PRIORITY.replace(
+										/<(\/?)action>/g,
+										'<$1timer-action>'
+									).replace(
+										'<execution-type>onEntry</execution-type>',
+										''
+									)
+							  ),
+				});
+
+				const button = kind === 'node' ? 'one' : 'Duration: 1 day';
+
+				await clickNode('Review');
+				await click(getButton(button));
+				await type($('#priority'), '2.5');
+
+				expect($('#priority')).toHaveValue(2);
+
+				await type($('#priority'), '');
+				await click(getButton('back'));
+				await click(getButton(button));
+
+				expect($('#priority')).toHaveValue(null);
+				expect(texts(await save(), 'priority')).toEqual([]);
+			})
+		);
+	});
+
+	describe('for a list of resource actions', () => {
+		const LIST =
+			'<resource-actions><resource-action>UPDATE</resource-action><resource-action>VIEW</resource-action></resource-actions>';
+
+		it('post each one, and show them again', async () => {
+			await renderDesigner({
+				content: getDefinition(`<assignments>${LIST}</assignments>`),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+
+			expect($('#resource-actions')).toHaveValue('UPDATE, VIEW');
+
+			await type($('#resource-actions'), 'ADD,DELETE , ');
+
+			expect(texts(await save(), 'resource-action')).toEqual([
+				'ADD',
+				'DELETE',
+			]);
+		});
+
+		it('leave out one of only commas', async () => {
+			await renderDesigner({
+				content: getDefinition(`<assignments>${LIST}</assignments>`),
+			});
+
+			await clickNode('Review');
+			await click($('.current-node-data-area button'));
+			await type($('#resource-actions'), ' , ');
+
+			expect(texts(await save(), 'assignments')).toEqual([]);
+		});
+
+		it('in a timer, post each one, and show them again', async () => {
+			await renderDesigner({
+				content: timer(`<reassignments>${LIST}</reassignments>`),
+			});
+
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+
+			expect($('#resource-actions')).toHaveValue('UPDATE, VIEW');
+
+			await type($('#resource-actions'), 'ADD, DELETE');
+
+			expect(texts(await save(), 'resource-action')).toEqual([
+				'ADD',
+				'DELETE',
+			]);
+		});
+	});
+
+	it('ignore a file that is dropped on the diagram', async () => {
+		await renderDesigner({content: getDefinition(ASSIGNED)});
+
+		const fire = (eventName) => {
+			const event = createEvent[eventName]($('.react-flow'));
+
+			Object.defineProperty(event, 'dataTransfer', {
+				value: {getData: () => ''},
+			});
+
+			fireEvent($('.react-flow'), event);
+
+			// Otherwise the browser leaves the page to open the file.
+
+			expect(event.defaultPrevented).toBe(true);
+		};
+
+		fire('dragOver');
+		fire('drop');
+
+		await drop('task', 900);
+
+		expect(getNodeLabels()).toHaveLength(4);
+
+		fire('dragOver');
+		fire('drop');
+
+		await flush();
+
+		expect(getNodeLabels()).toHaveLength(4);
+	});
+
+	it('not offer to delete the task while its script is open', async () => {
+		await renderDesigner({
+			content: getDefinition(
+				'<assignments><scripted-assignment><script>run</script><script-language>groovy</script-language></scripted-assignment></assignments>'
+			),
+		});
+
+		await clickNode('Review');
+		await click($('.current-node-data-area button'));
+		await click($('.current-node-data-area button'));
+
+		expect($('.sidebar .title').textContent).toBe('scripted-assignment');
+
+		// jsdom does not know :focus-within, which is used for the key.
+
+		const querySelectorAll = document.querySelectorAll.bind(document);
+
+		const spy = jest
+			.spyOn(document, 'querySelectorAll')
+			.mockImplementation((selector) =>
+				selector.includes(':focus-within')
+					? []
+					: querySelectorAll(selector)
+			);
+
+		const pressDelete = async () => {
+			fireEvent.keyDown(document.body, {key: 'Delete'});
+
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		};
+
+		await pressDelete();
+
+		expect($('.modal')).toBeFalsy();
+
+		await clickNode('finish');
+		await pressDelete();
+
+		expect($('.modal')).toBeTruthy();
+
+		spy.mockRestore();
+	});
+
+	[
+		['below', /$^/, ''],
+		['beside', '[0, 400]', '[600, 200]'],
+	].forEach(([place, position, newPosition]) =>
+		it(`draw transitions to the same node ${place} it apart`, async () => {
+			mockNodeSize();
+
+			await renderDesigner({
+				content: getDefinition(ASSIGNED)
+					.replace(
+						/(<transition><name>)done(<\/name>[^]*?<default>)true(<\/default><\/transition>)/,
+						'$&$1reject$2false$3'
+					)
+					.replace(position, newPosition),
+			});
+
+			const paths = Array.from(
+				document.querySelectorAll('.react-flow__edge-path')
+			).map((path) => path.getAttribute('d'));
+
+			expect(paths).toHaveLength(3);
+			expect(new Set(paths).size).toBe(3);
+
+			const starts = paths
+				.slice(1)
+				.map((path) => path.match(/M([-\d.]+),([-\d.]+)/).slice(1));
+
+			// The ends move along the side of the node that they touch.
+
+			expect([
+				starts[0][0] === starts[1][0],
+				starts[0][1] === starts[1][1],
+			]).toEqual(place === 'below' ? [false, true] : [true, false]);
+
+			await clickEdge('done');
+
+			expect(texts(await save(), 'task > transitions name')).toEqual([
+				'done',
+				'reject',
+			]);
+		})
+	);
 });

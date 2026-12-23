@@ -20,8 +20,8 @@ function diff(input, output, prefix, found) {
 		found.add(prefix);
 	}
 
-	Object.keys(input.attrs).forEach((name) => {
-		if (!(name in output.attrs)) {
+	Object.keys({...input.attrs, ...output.attrs}).forEach((name) => {
+		if (input.attrs[name] !== output.attrs[name]) {
 			found.add(`${prefix}/@${name}`);
 		}
 	});
@@ -47,7 +47,8 @@ function diff(input, output, prefix, found) {
 
 /**
  * Returns sorted unique paths of elements/attributes in `content` that are
- * lost or whose text is changed by a deserialize + serialize round trip.
+ * lost or changed by a deserialize + serialize round trip, and of attributes
+ * that it adds.
  * Unparseable content gives ['(parse error)']; a throw gives
  * ['(round trip failed)'].
  */

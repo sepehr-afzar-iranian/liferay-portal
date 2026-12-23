@@ -82,6 +82,7 @@ describe('findUnsupportedContent', () => {
 			'<recipients />',
 			'<recipients><user /></recipients>',
 			'<recipients receptionType="cc"><user /></recipients>',
+			'<recipients><user /></recipients><recipients receptionType="cc"><user /></recipients>',
 		].forEach((recipients) =>
 			expect(findUnsupportedContent(definition(recipients))).toEqual([])
 		);
@@ -89,12 +90,37 @@ describe('findUnsupportedContent', () => {
 		[
 			'<recipients><user /><user><email-address>a@liferay.com</email-address></user></recipients>',
 			'<recipients><user /><address>a@liferay.com</address></recipients>',
-			'<recipients><user /></recipients><recipients receptionType="cc"><user /></recipients>',
 		].forEach((recipients) =>
 			expect(findUnsupportedContent(definition(recipients))).not.toEqual(
 				[]
 			)
 		);
+	});
+
+	it('reports a changed and an added attribute', () => {
+		const serialize = serializeUtil.serializeDefinition;
+
+		[
+			['receptionType="bcc"', 'receptionType="cc"'],
+			[' receptionType="bcc"', ''],
+		].forEach(([saved, stored]) => {
+			const spy = jest
+				.spyOn(serializeUtil, 'serializeDefinition')
+				.mockImplementation((...args) =>
+					serialize(...args).replace(
+						stored || '<recipients',
+						stored ? saved : '<recipients' + saved
+					)
+				);
+
+			const content = `<workflow-definition><name>N</name><version>1</version><state><name>s</name><actions><notification><name>n</name><template>x</template><template-language>text</template-language><notification-type>email</notification-type><recipients ${stored}><user /></recipients><execution-type>onEntry</execution-type></notification></actions></state></workflow-definition>`;
+
+			expect(findUnsupportedContent(content)).toEqual([
+				'state[name=s]/actions/notification[name=n]/recipients/@receptionType',
+			]);
+
+			spy.mockRestore();
+		});
 	});
 
 	it('returns a single entry for unparseable content', () => {

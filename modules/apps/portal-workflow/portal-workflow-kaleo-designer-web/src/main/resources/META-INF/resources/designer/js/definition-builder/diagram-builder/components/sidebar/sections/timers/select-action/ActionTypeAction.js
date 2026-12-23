@@ -17,6 +17,7 @@ const ActionTypeAction = ({
 	actionSectionsIndex,
 	actionType,
 	setActionSections,
+	setErrors,
 }) => {
 	const {selectedItem} = useContext(DiagramBuilderContext);
 	const validActionData =
@@ -37,7 +38,9 @@ const ActionTypeAction = ({
 		validActionData?.description || ''
 	);
 	const [name, setName] = useState(validActionData?.name || '');
-	const [priority, setPriority] = useState(validActionData?.priority || 1);
+	const [priority, setPriority] = useState(
+		validActionData?.name === undefined ? 1 : validActionData.priority ?? ''
+	);
 
 	const updateActionInfo = (item) => {
 		if (item.name.trim() && item.script.trim()) {
@@ -68,11 +71,13 @@ const ActionTypeAction = ({
 			selectedActionType={selectedActionType}
 			selectedItem={selectedItem}
 			setDescription={setDescription}
+			setErrors={setErrors}
 			setName={setName}
 			setPriority={setPriority}
 			setScript={setScript}
 			setScriptLanguage={setScriptLanguage}
 			setSelectedActionType={setSelectedActionType}
+			stored={actionData}
 			updateActionInfo={updateActionInfo}
 		/>
 	);

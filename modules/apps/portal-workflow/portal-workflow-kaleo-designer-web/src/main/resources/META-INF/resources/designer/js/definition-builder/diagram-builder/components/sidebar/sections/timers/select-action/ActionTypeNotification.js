@@ -381,6 +381,7 @@ const ActionTypeNotification = ({
 			setSections={setActionSections}
 			setTemplate={setTemplate}
 			setTemplateLanguage={setTemplateLanguage}
+			stored={actionData}
 			template={template}
 			templateLanguage={templateLanguage}
 			updateNotificationType={updateNotificationType}

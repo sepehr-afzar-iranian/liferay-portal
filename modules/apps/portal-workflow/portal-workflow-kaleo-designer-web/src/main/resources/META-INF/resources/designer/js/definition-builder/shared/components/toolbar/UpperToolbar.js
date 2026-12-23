@@ -7,6 +7,7 @@ import ClayAlert from '@clayui/alert';
 import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import {ClayInput} from '@clayui/form';
 import ClayLayout from '@clayui/layout';
+import {navigate} from 'frontend-js-web';
 import PropTypes from 'prop-types';
 import React, {useContext} from 'react';
 
@@ -42,6 +43,7 @@ const errorTitle = ({errorType}) => {
 export default function UpperToolbar({
 	active = false,
 	canPublish = true,
+	cancelURL,
 	displayNames,
 	languageIds,
 	onSubmit = () => {},
@@ -123,7 +125,11 @@ export default function UpperToolbar({
 						<li className="tbar-item">
 							<ClayButton
 								displayType="secondary"
-								onClick={() => window.history.back()}
+								onClick={() =>
+									cancelURL
+										? navigate(cancelURL)
+										: window.history.back()
+								}
 							>
 								{Liferay.Language.get('cancel')}
 							</ClayButton>
@@ -181,6 +187,7 @@ export default function UpperToolbar({
 UpperToolbar.propTypes = {
 	active: PropTypes.bool,
 	canPublish: PropTypes.bool,
+	cancelURL: PropTypes.string,
 	displayNames: PropTypes.arrayOf(PropTypes.string),
 	languageIds: PropTypes.arrayOf(PropTypes.string),
 	onSubmit: PropTypes.func,

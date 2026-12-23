@@ -148,8 +148,13 @@ const NotificationsInfo = ({
 		setSelectedItem((previousItem) => {
 			const recipients = [...previousItem.data.notifications.recipients];
 
+			const [recipient, ...others] = recipients[notificationIndex] || [];
+
+			// The panel only shows the first recipient, so keep the others.
+
 			recipients[notificationIndex] = [
-				getRecipient(recipients[notificationIndex]?.[0]),
+				getRecipient(recipient),
+				...others,
 			];
 
 			return {
@@ -454,6 +459,21 @@ const NotificationsInfo = ({
 				setTemplate={setTemplate}
 				setTemplateLanguage={setTemplateLanguage}
 				showAddButton
+				stored={{
+					description:
+						selectedItem.data.notifications?.description?.[
+							notificationIndex
+						],
+					name:
+						selectedItem.data.notifications?.name?.[
+							notificationIndex
+						],
+					notificationTypes,
+					template:
+						selectedItem.data.notifications?.template?.[
+							notificationIndex
+						],
+				}}
 				template={template}
 				templateLanguage={templateLanguage}
 				updateNotificationType={updateNotificationType}

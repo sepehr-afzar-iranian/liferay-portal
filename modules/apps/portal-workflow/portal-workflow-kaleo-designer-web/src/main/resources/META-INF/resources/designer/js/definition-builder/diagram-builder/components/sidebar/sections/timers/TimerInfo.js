@@ -15,6 +15,7 @@ const TimerInfo = ({
 	setTimerSections,
 	timerIdentifier,
 	timersIndex,
+	unfinished,
 }) => {
 	const [timerDescription, setTimerDescription] = useState(description);
 	const [timerName, setTimerName] = useState(name);
@@ -41,9 +42,15 @@ const TimerInfo = ({
 	return (
 		<>
 			<SidebarPanel panelTitle={Liferay.Language.get('information')}>
-				<ClayForm.Group>
+				<ClayForm.Group
+					className={
+						unfinished && !timerName?.trim() ? 'has-error' : ''
+					}
+				>
 					<label htmlFor="timerName">
 						{Liferay.Language.get('name')}
+
+						<span className="ml-1 mr-1 text-warning">*</span>
 					</label>
 
 					<ClayInput
@@ -82,6 +89,7 @@ TimerInfo.propTypes = {
 	setTimerSections: PropTypes.func.isRequired,
 	timerIdentifier: PropTypes.string.isRequired,
 	timersIndex: PropTypes.number.isRequired,
+	unfinished: PropTypes.bool,
 };
 
 export default TimerInfo;

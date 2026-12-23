@@ -16,6 +16,7 @@ import Role from '../notifications/Role';
 import RoleType from '../notifications/RoleType';
 import {isRecipientFinished} from '../notifications/utils';
 import BaseUser from './BaseUser';
+import useUnfinishedFields from './useUnfinishedFields';
 
 let recipientTypeOptions = [
 	{
@@ -78,6 +79,7 @@ const BaseNotificationsInfo = ({
 	setTemplate,
 	setTemplateLanguage,
 	showAddButton,
+	stored,
 	template,
 	templateLanguage,
 	updateNotificationType,
@@ -97,31 +99,32 @@ const BaseNotificationsInfo = ({
 		(scriptErased ||
 			!isRecipientFinished(recipientType, recipient, internalSections));
 
-	useEffect(() => {
-		if (!unfinishedRecipient) {
-			return;
-		}
+	const missingDetails =
+		!notificationName.trim() ||
+		!template.trim() ||
+		(!notificationTypeEmail &&
+			!notificationTypeUserNotification &&
+			!hasUnlistedNotificationTypes);
 
-		// Indexes shift and identifiers can repeat, so use a unique mark.
+	const hasStoredType = (type) =>
+		!!stored?.notificationTypes?.some(
+			({notificationType}) => notificationType === type
+		);
 
-		const mark = {};
+	useUnfinishedFields(setErrors, unfinishedRecipient);
 
-		setErrors((previous) => ({
-			...previous,
-			unfinishedRecipients: [
-				...(previous.unfinishedRecipients || []),
-				mark,
-			],
-		}));
+	// With one of the details missing, none of them is stored.
 
-		return () =>
-			setErrors((previous) => ({
-				...previous,
-				unfinishedRecipients: (
-					previous.unfinishedRecipients || []
-				).filter((unfinished) => unfinished !== mark),
-			}));
-	}, [setErrors, unfinishedRecipient]);
+	useUnfinishedFields(
+		setErrors,
+		missingDetails &&
+			(notificationName !== (stored?.name || '') ||
+				template !== (stored?.template || '') ||
+				notificationDescription !== (stored?.description || '') ||
+				notificationTypeEmail !== hasStoredType('email') ||
+				notificationTypeUserNotification !==
+					hasStoredType('user-notification'))
+	);
 
 	if (selectedItem.type === 'task') {
 		if (
@@ -372,13 +375,7 @@ const BaseNotificationsInfo = ({
 
 				<ClaySelect
 					aria-label="Select"
-					disabled={
-						notificationName.trim() === '' ||
-						template.trim() === '' ||
-						(!notificationTypeEmail &&
-							!notificationTypeUserNotification &&
-							!hasUnlistedNotificationTypes)
-					}
+					disabled={missingDetails}
 					id="recipient-type"
 					onChange={({target}) => {
 						setRecipientChanged(true);
@@ -452,13 +449,7 @@ const BaseNotificationsInfo = ({
 				<div className="section-buttons-area">
 					<ClayButton
 						className="mr-3"
-						disabled={
-							notificationName.trim() === '' ||
-							template.trim() === '' ||
-							(!notificationTypeEmail &&
-								!notificationTypeUserNotification &&
-								!hasUnlistedNotificationTypes)
-						}
+						disabled={missingDetails}
 						displayType="secondary"
 						onClick={() =>
 							setSections((prev) => {
@@ -529,6 +520,7 @@ BaseNotificationsInfo.propTypes = {
 	setTemplate: PropTypes.func,
 	setTemplateLanguage: PropTypes.func,
 	showAddButton: PropTypes.bool,
+	stored: PropTypes.object,
 	template: PropTypes.string,
 	templateLanguage: PropTypes.string,
 	updateNotificationType: PropTypes.func,

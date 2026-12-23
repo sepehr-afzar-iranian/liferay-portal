@@ -9,6 +9,7 @@ import React, {useEffect} from 'react';
 
 import {sortElements} from '../utils';
 import HelpIcon from './HelpIcon';
+import useUnfinishedFields from './useUnfinishedFields';
 
 const BaseActionsInfo = ({
 	actionTypes,
@@ -24,6 +25,7 @@ const BaseActionsInfo = ({
 	scriptLanguage,
 	selectedActionType,
 	setDescription,
+	setErrors,
 	setExecutionType,
 	setExecutionTypeOptions,
 	setName,
@@ -31,8 +33,20 @@ const BaseActionsInfo = ({
 	setScript,
 	setScriptLanguage,
 	setSelectedActionType,
+	stored,
 	updateActionInfo,
 }) => {
+
+	// Without a name or a script, nothing is stored.
+
+	useUnfinishedFields(
+		setErrors,
+		(!name.trim() || !script.trim()) &&
+			(name !== (stored?.name || '') ||
+				script !== (stored?.script || '') ||
+				description !== (stored?.description || ''))
+	);
+
 	useEffect(() => {
 		if (executionTypeOptions) {
 			sortElements(executionTypeOptions, 'value');
@@ -236,14 +250,20 @@ const BaseActionsInfo = ({
 					aria-label="Select"
 					id="priority"
 					onBlur={({target}) => {
-						const {value: newValue} = target;
+
+						// The schema only allows whole numbers.
+
+						const newValue =
+							target.value &&
+							String(Math.trunc(Number(target.value)));
+
 						setPriority(newValue);
 
 						updateActionInfo({
 							description,
 							executionType,
 							name,
-							priority,
+							priority: newValue,
 							script,
 							scriptLanguage,
 						});
@@ -275,12 +295,14 @@ BaseActionsInfo.propTypes = {
 	scriptLanguage: PropTypes.string,
 	selectedItem: PropTypes.object,
 	setDescription: PropTypes.func,
+	setErrors: PropTypes.func,
 	setExecutionType: PropTypes.func,
 	setExecutionTypeOptions: PropTypes.func,
 	setName: PropTypes.func,
 	setPriority: PropTypes.func,
 	setScript: PropTypes.func,
 	setScriptLanguage: PropTypes.func,
+	stored: PropTypes.object,
 	updateActionInfo: PropTypes.func,
 };
 

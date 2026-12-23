@@ -35,6 +35,9 @@ export function getUpdatedDataItem(field, selectedItem, target) {
 		},
 	};
 }
+export function hasResourceAction(resourceAction) {
+	return /[^\s,]/.test(resourceAction || '');
+}
 export function sortElements(array, property) {
 	array.sort((a, b) => (a[property] > b[property] ? 1 : -1));
 }
