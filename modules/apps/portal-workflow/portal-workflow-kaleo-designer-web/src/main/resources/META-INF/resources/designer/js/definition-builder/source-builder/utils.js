@@ -262,7 +262,7 @@ function readRecipients(notificationElement) {
 						: undefined,
 					roleName: getChildTexts(roles, 'name'),
 					roleType: roleTypes.map(
-						(roleType) => roleType || DEFAULT_ROLE_TYPE
+						(roleType) => roleType ?? DEFAULT_ROLE_TYPE
 					),
 				});
 			}

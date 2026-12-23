@@ -144,7 +144,11 @@ const setDuration = (index, value) =>
 describe('Editing in the diagram and saving should', () => {
 	const originalFetch = global.fetch;
 
-	beforeEach(() => mockFetch(respond));
+	beforeEach(() => {
+		mockFetch(respond);
+
+		window.confirm = jest.fn(() => true);
+	});
 
 	afterEach(() => {
 		cleanup();
@@ -2533,4 +2537,66 @@ describe('Editing in the diagram and saving should', () => {
 			]);
 		})
 	);
+
+	describe('ask before unfinished input is lost', () => {
+		const ACTION =
+			'<timer-action><name>x</name><script>y</script><script-language>groovy</script-language></timer-action>';
+
+		const openTimers = async (content = ACTION) => {
+			await renderDesigner({content: timer(content)});
+			await clickNode('Review');
+			await click(getButton('Duration: 1 day'));
+		};
+
+		Object.entries({
+			'another node is clicked': () => clickNode('finish'),
+			'back is clicked': () => click(getButton('back')),
+			'the transition is clicked': () => clickEdge('done'),
+		}).forEach(([name, leave]) =>
+			it(`when ${name}`, async () => {
+				mockNodeSize();
+
+				await openTimers();
+				await click(getButton('new-timer'));
+				await type(byId('timerName')[1], 'escalate');
+
+				window.confirm.mockReturnValue(false);
+
+				await leave();
+
+				expect(window.confirm).toHaveBeenCalledTimes(1);
+				expect(byId('timerName')[1]).toHaveValue('escalate');
+				expectBlocked(true);
+
+				window.confirm.mockReturnValue(true);
+
+				await leave();
+
+				expect(window.confirm).toHaveBeenCalledTimes(2);
+				expect($('#timerName')).toBeFalsy();
+				expectBlocked(false);
+			})
+		);
+
+		it('but not when nothing is lost', async () => {
+			await openTimers(
+				'<reassignments><scripted-assignment><script>run</script><script-language>groovy</script-language></scripted-assignment></reassignments>'
+			);
+
+			await click(getButton('back'));
+			await click(getButton('Duration: 1 day'));
+			await type($('#timerName'), '');
+
+			expectBlocked(true);
+
+			// The timer stays open behind its script and when its node is clicked.
+
+			await click(getButton('script'));
+			await click(getButton('back'));
+			await clickNode('Review');
+
+			expect($('#timerName')).toHaveValue('');
+			expect(window.confirm).not.toHaveBeenCalled();
+		});
+	});
 });

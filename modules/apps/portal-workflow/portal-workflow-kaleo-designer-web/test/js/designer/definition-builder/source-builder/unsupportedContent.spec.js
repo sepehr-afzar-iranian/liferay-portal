@@ -83,6 +83,7 @@ describe('findUnsupportedContent', () => {
 			'<recipients><user /></recipients>',
 			'<recipients receptionType="cc"><user /></recipients>',
 			'<recipients><user /></recipients><recipients receptionType="cc"><user /></recipients>',
+			'<recipients><roles><role><role-type></role-type><name>Administrator</name></role></roles></recipients>',
 		].forEach((recipients) =>
 			expect(findUnsupportedContent(definition(recipients))).toEqual([])
 		);

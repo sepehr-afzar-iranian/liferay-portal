@@ -15,6 +15,7 @@ import {
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
+import confirmLeave from '../../util/confirmLeave';
 import getBezierEdgeCenter from '../../util/getBezierEdgeCenter';
 import MarkerEndDefinition, {getMarkerEndId} from './MarkerEndDefinition';
 import {getEdgeParams} from './utils';
@@ -28,7 +29,7 @@ function Edge(props) {
 		target,
 	} = props;
 
-	const {elements} = useContext(DefinitionBuilderContext);
+	const {blockingError, elements} = useContext(DefinitionBuilderContext);
 	const {selectedItem, setSelectedItem} = useContext(DiagramBuilderContext);
 
 	const nodes = useStoreState((state) => state.nodes);
@@ -121,7 +122,11 @@ function Edge(props) {
 				labelBgPadding={[8, 4]}
 				labelShowBg={true}
 				labelStyle={{fontWeight: 600}}
-				onClick={() => setSelectedItem(props)}
+				onClick={() => {
+					if (selected || confirmLeave(blockingError)) {
+						setSelectedItem(props);
+					}
+				}}
 				x={edgeCenterX}
 				y={
 					edgeCenterY +

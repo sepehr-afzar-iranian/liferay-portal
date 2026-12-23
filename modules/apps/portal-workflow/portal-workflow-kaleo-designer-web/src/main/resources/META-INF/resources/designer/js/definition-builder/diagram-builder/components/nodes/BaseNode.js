@@ -9,7 +9,9 @@ import React, {useContext, useEffect, useRef} from 'react';
 import {Handle} from 'react-flow-renderer';
 
 import {singleEventObserver} from '../../../util/EventObserver';
+import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
+import confirmLeave from '../../util/confirmLeave';
 import {sourceHandles, targetHandles} from './nodeHandles';
 import {nodeDescription} from './utils';
 
@@ -41,6 +43,8 @@ export default function BaseNode({
 	yPos,
 	...otherProps
 }) {
+	const {blockingError} = useContext(DefinitionBuilderContext);
+
 	const sourcehandlesRef = useRef();
 	const targethandlesRef = useRef();
 
@@ -185,7 +189,10 @@ export default function BaseNode({
 				data-xpos={xPos}
 				data-ypos={yPos}
 				onClick={() => {
-					if (!descriptionSidebar) {
+					if (
+						!descriptionSidebar &&
+						(selectedItem?.id === id || confirmLeave(blockingError))
+					) {
 						setSelectedItem({
 							data: {
 								actions,

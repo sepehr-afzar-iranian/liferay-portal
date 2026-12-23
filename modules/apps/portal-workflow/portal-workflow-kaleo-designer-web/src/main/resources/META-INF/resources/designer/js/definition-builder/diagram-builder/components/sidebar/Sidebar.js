@@ -8,6 +8,7 @@ import {isEdge, isNode} from 'react-flow-renderer';
 
 import {DefinitionBuilderContext} from '../../../DefinitionBuilderContext';
 import {DiagramBuilderContext} from '../../DiagramBuilderContext';
+import confirmLeave from '../../util/confirmLeave';
 import SidebarBody from './SidebarBody';
 import SidebarHeader from './SidebarHeader';
 import sectionComponents from './sections/sectionComponents';
@@ -152,7 +153,9 @@ const errorsDefaultValues = {
 };
 
 export default function Sidebar() {
-	const {setBlockingError} = useContext(DefinitionBuilderContext);
+	const {blockingError, setBlockingError} = useContext(
+		DefinitionBuilderContext
+	);
 
 	const {
 		selectedItem,
@@ -244,15 +247,27 @@ export default function Sidebar() {
 	}, [selectedItem?.id, setSelectedItemNewId, setSelectedTransitionNewName]);
 
 	const content = contents[contentName];
+
+	const backButton =
+		content?.backButton?.(setContentName, selectedItem?.type) ||
+		defaultBackButton;
+
 	const title = content?.title ?? Liferay.Language.get('nodes');
 
 	return (
 		<div className="sidebar">
 			<SidebarHeader
-				backButtonFunction={
-					content?.backButton?.(setContentName, selectedItem?.type) ||
-					defaultBackButton
-				}
+				backButtonFunction={() => {
+
+					// The script of a timer goes back to its timer, still open.
+
+					if (
+						contentName === 'scripted-reassignment' ||
+						confirmLeave(blockingError)
+					) {
+						backButton();
+					}
+				}}
 				contentName={contentName}
 				deleteButtonFunction={
 					content?.deleteFunction?.(setSelectedItem) || null
