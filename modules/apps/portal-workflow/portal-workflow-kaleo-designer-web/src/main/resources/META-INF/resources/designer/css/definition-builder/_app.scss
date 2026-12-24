@@ -1,0 +1,77 @@
+@import 'atlas-variables';
+
+.definition-builder-app {
+	display: flex;
+	flex-direction: column;
+	height: calc(100vh - 120px);
+
+	// The diagram takes what the toolbar and the alert leave.
+
+	> * {
+		flex-shrink: 0;
+	}
+
+	> .h-100 {
+		flex-shrink: 1;
+		min-height: 0;
+	}
+
+	.diagram-builder {
+		display: flex;
+		flex-direction: row;
+		height: 100%;
+
+		.diagram-area {
+			background-color: $light-l1;
+			height: 100%;
+			position: relative;
+			width: 100%;
+		}
+
+		.sidebar {
+			flex-shrink: 0;
+		}
+
+		.lexicon-icon {
+			margin-top: 0;
+		}
+	}
+
+	// react-flow-renderer's bundled theme-default.css hardcodes the zoom
+	// controls' light-mode colors (theme-default.css:124-152); override them
+	// below to stay legible against the dark canvas. The container-level
+	// box-shadow (`.react-flow__controls`) uses a low-opacity rgba() and
+	// already reads fine in both themes, so it's intentionally left untouched.
+	.react-flow__controls-button {
+		background: $white;
+		border-bottom: 1px solid $gray-300;
+
+		&:hover {
+			background: $gray-200;
+		}
+
+		// theme-default.css never sets an explicit fill for the icon's <svg>
+		// path, so it defaults to black; make it theme-aware explicitly.
+		svg {
+			fill: $secondary;
+		}
+	}
+
+	.truncate-container {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+// The portal makes every .modal-dialog position: fixed, which drops it at the
+// edge of the page.
+
+.modal-dialog.modal-sm.modal-dialog-centered {
+	left: 0;
+	right: 0;
+
+	&:focus-visible {
+		outline: none;
+	}
+}

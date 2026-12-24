@@ -90,9 +90,8 @@ if (tabs1.equals("published")) {
 	emptyResultsMessage='<%= tabs1.equals("published") ? "there-are-no-published-definitions" : "there-are-no-unpublished-definitions" %>'
 	iteratorURL="<%= iteratorURL %>"
 >
-	<liferay-portlet:renderURL portletName="<%= KaleoDesignerPortletKeys.KALEO_DESIGNER %>" var="addURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
-		<portlet:param name="mvcPath" value="/designer/edit_kaleo_definition_version.jsp" />
-		<portlet:param name="closeRedirect" value="<%= backURL %>" />
+	<liferay-portlet:renderURL portletName="<%= WorkflowPortletKeys.CONTROL_PANEL_WORKFLOW %>" var="addURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
+		<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
 	</liferay-portlet:renderURL>
 
 	<aui:button onClick='<%= "javascript:" + liferayPortletResponse.getNamespace() + "editWorkflow('" + addURL + "');" %>' primary="<%= true %>" value="add-workflow" />

@@ -20,8 +20,6 @@
 ResultRow row = (ResultRow)request.getAttribute(WebKeys.SEARCH_CONTAINER_RESULT_ROW);
 
 WorkflowDefinition workflowDefinition = (WorkflowDefinition)row.getObject();
-
-String backURL = (String)row.getParameter("backURL");
 %>
 
 <liferay-ui:icon-menu
@@ -31,13 +29,10 @@ String backURL = (String)row.getParameter("backURL");
 	message="<%= StringPool.BLANK %>"
 	showWhenSingleIcon="<%= true %>"
 >
-	<liferay-portlet:renderURL portletName="<%= KaleoDesignerPortletKeys.KALEO_DESIGNER %>" var="editURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
-		<portlet:param name="mvcPath" value="/designer/edit_kaleo_definition_version.jsp" />
-		<portlet:param name="tabs1" value="published" />
-		<portlet:param name="closeRedirect" value="<%= backURL %>" />
-		<portlet:param name="historyKey" value="workflow" />
+	<liferay-portlet:renderURL portletName="<%= WorkflowPortletKeys.CONTROL_PANEL_WORKFLOW %>" var="editURL" windowState="<%= LiferayWindowState.POP_UP.toString() %>">
+		<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
 		<portlet:param name="name" value="<%= workflowDefinition.getName() %>" />
-		<portlet:param name="draftVersion" value="<%= String.valueOf(workflowDefinition.getVersion()) + StringPool.PERIOD + '0' %>" />
+		<portlet:param name="version" value="<%= String.valueOf(workflowDefinition.getVersion()) %>" />
 	</liferay-portlet:renderURL>
 
 	<liferay-ui:icon
@@ -54,7 +49,7 @@ String backURL = (String)row.getParameter("backURL");
 
 	<portlet:actionURL name="/kaleo_forms/deactivate_workflow_definition" var="deactivateWorkflowDefinition">
 		<portlet:param name="tabs1" value="published" />
-		<portlet:param name="redirect" value="<%= backURL %>" />
+		<portlet:param name="redirect" value='<%= (String)row.getParameter("backURL") %>' />
 		<portlet:param name="historyKey" value="workflow" />
 		<portlet:param name="name" value="<%= workflowDefinition.getName() %>" />
 		<portlet:param name="version" value="<%= String.valueOf(workflowDefinition.getVersion()) %>" />

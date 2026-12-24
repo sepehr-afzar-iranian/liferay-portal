@@ -28,6 +28,54 @@ int version = BeanParamUtil.getInteger(workflowDefinition, request, "version");
 String content = BeanParamUtil.getString(workflowDefinition, request, "content");
 boolean active = BeanParamUtil.getBoolean(workflowDefinition, request, "active");
 
+List<String> languageIds = new ArrayList<>();
+List<String> displayNames = new ArrayList<>();
+
+for (Locale availableLocale : LanguageUtil.getAvailableLocales()) {
+	languageIds.add(LanguageUtil.getLanguageId(availableLocale));
+	displayNames.add(availableLocale.getDisplayName(locale));
+}
+
+Map<String, String> translations = new HashMap<>();
+
+// After a failed save or publish the posted titles win over the stored ones
+
+boolean titlesPosted = false;
+
+for (String languageId : languageIds) {
+	String postedTitle = ParamUtil.getString(request, "title_" + languageId, null);
+
+	if (postedTitle != null) {
+		titlesPosted = true;
+
+		if (!postedTitle.isEmpty()) {
+			translations.put(languageId, postedTitle);
+		}
+	}
+}
+
+if (!titlesPosted && (workflowDefinition != null)) {
+	Map<Locale, String> titleMap = LocalizationUtil.getLocalizationMap(workflowDefinition.getTitle());
+
+	for (Map.Entry<Locale, String> entry : titleMap.entrySet()) {
+		translations.put(LanguageUtil.getLanguageId(entry.getKey()), entry.getValue());
+	}
+
+	// Publish requires a title in the portal default language; like stock 7.3's input-localized, fill it with the title's fallback value
+
+	String portalDefaultLanguageId = LanguageUtil.getLanguageId(LocaleUtil.getDefault());
+
+	if (!translations.containsKey(portalDefaultLanguageId)) {
+		String fallbackTitle = LocalizationUtil.getLocalization(workflowDefinition.getTitle(), portalDefaultLanguageId);
+
+		if (!fallbackTitle.isEmpty()) {
+			translations.put(portalDefaultLanguageId, fallbackTitle);
+		}
+	}
+}
+
+String defaultTitleLanguageId = (workflowDefinition == null) ? "" : LocalizationUtil.getDefaultLanguageId(workflowDefinition.getTitle());
+
 String duplicateTitle = workflowDefinitionDisplayContext.getDuplicateTitle(workflowDefinition);
 
 portletDisplay.setShowBackIcon(true);
@@ -38,11 +86,20 @@ portletURL.setParameter("mvcPath", "/view.jsp");
 
 portletDisplay.setURLBack(portletURL.toString());
 
+// After a save, the previous page is an older version in the designer
+
+String cancelURL = PortalUtil.escapeRedirect(redirect);
+
+if ((cancelURL == null) || cancelURL.isEmpty()) {
+	cancelURL = portletURL.toString();
+}
+
 renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request, "new-workflow") : workflowDefinition.getTitle(LanguageUtil.getLanguageId(request)));
 %>
 
 <liferay-portlet:actionURL name="/portal_workflow/deploy_workflow_definition" var="deployWorkflowDefinitionURL">
 	<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
+	<portlet:param name="redirect" value="<%= redirect %>" />
 </liferay-portlet:actionURL>
 
 <liferay-portlet:actionURL name="/portal_workflow/duplicate_workflow_definition" var="duplicateWorkflowDefinition">
@@ -52,7 +109,12 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 
 <liferay-portlet:actionURL name="/portal_workflow/save_workflow_definition" var="saveWorkflowDefinitionURL">
 	<portlet:param name="mvcPath" value="/definition/edit_workflow_definition.jsp" />
+	<portlet:param name="redirect" value="<%= redirect %>" />
 </liferay-portlet:actionURL>
+
+<liferay-util:html-top>
+	<link href="<%= PortalUtil.getStaticResourceURL(request, PortalUtil.getPathModule() + "/portal-workflow-kaleo-designer-web/designer/css/definition-builder/main.css") %>" rel="stylesheet" type="text/css" />
+</liferay-util:html-top>
 
 <c:if test="<%= workflowDefinition != null %>">
 	<liferay-frontend:info-bar>
@@ -199,97 +261,72 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 
 	<clay:container-fluid>
 		<div class="sidenav-content">
-			<aui:form method="post" name="fm">
-				<aui:input name="redirect" type="hidden" value="<%= redirect %>" />
-				<aui:input name="name" type="hidden" value="<%= name %>" />
-				<aui:input name="version" type="hidden" value="<%= version %>" />
-				<aui:input name="content" type="hidden" value="<%= content %>" />
-				<aui:input name="successMessage" type="hidden" value='<%= active ? LanguageUtil.get(request, "workflow-updated-successfully") : LanguageUtil.get(request, "workflow-published-successfully") %>' />
+			<div class="card-horizontal main-content-card">
+				<div class="card-row-padded">
+					<liferay-ui:error exception="<%= IllegalArgumentException.class %>">
 
-				<div class="card-horizontal main-content-card">
-					<div class="card-row-padded">
-						<liferay-ui:error exception="<%= IllegalArgumentException.class %>">
+						<%
+						IllegalArgumentException iae = (IllegalArgumentException)errorException;
+						%>
 
-							<%
-							IllegalArgumentException iae = (IllegalArgumentException)errorException;
-							%>
+						<liferay-ui:message key="<%= iae.getMessage() %>" />
+					</liferay-ui:error>
 
-							<liferay-ui:message key="<%= iae.getMessage() %>" />
-						</liferay-ui:error>
+					<liferay-ui:error exception="<%= NoSuchRoleException.class %>" message="the-role-could-not-be-found" />
 
-						<liferay-ui:error exception="<%= NoSuchRoleException.class %>" message="the-role-could-not-be-found" />
+					<liferay-ui:error exception="<%= RequiredWorkflowDefinitionException.class %>">
+						<liferay-ui:message arguments="<%= workflowDefinitionDisplayContext.getMessageArguments((RequiredWorkflowDefinitionException)errorException) %>" key="<%= workflowDefinitionDisplayContext.getMessageKey((RequiredWorkflowDefinitionException)errorException) %>" translateArguments="<%= false %>" />
+					</liferay-ui:error>
 
-						<liferay-ui:error exception="<%= RequiredWorkflowDefinitionException.class %>">
-							<liferay-ui:message arguments="<%= workflowDefinitionDisplayContext.getMessageArguments((RequiredWorkflowDefinitionException)errorException) %>" key="<%= workflowDefinitionDisplayContext.getMessageKey((RequiredWorkflowDefinitionException)errorException) %>" translateArguments="<%= false %>" />
-						</liferay-ui:error>
+					<liferay-ui:error exception="<%= WorkflowDefinitionFileException.class %>" message="please-enter-valid-content" />
 
-						<liferay-ui:error exception="<%= WorkflowDefinitionFileException.class %>" message="please-enter-valid-content" />
+					<liferay-ui:error exception="<%= WorkflowDefinitionTitleException.class %>" message="please-add-a-workflow-title-before-publishing" />
 
-						<liferay-ui:error exception="<%= WorkflowDefinitionTitleException.class %>" message="please-add-a-workflow-title-before-publishing" />
+					<liferay-ui:error exception="<%= WorkflowException.class %>" message="an-error-occurred-in-the-workflow-engine" />
 
-						<liferay-ui:error exception="<%= WorkflowException.class %>" message="an-error-occurred-in-the-workflow-engine" />
-
-						<aui:fieldset cssClass="workflow-definition-content">
-							<clay:col
-								size="12"
-							>
-								<aui:field-wrapper label="title">
-									<liferay-ui:input-localized
-										name="title"
-										placeholder="untitled-workflow"
-										xml='<%= BeanPropertiesUtil.getString(workflowDefinition, "title") %>'
-									/>
-								</aui:field-wrapper>
-							</clay:col>
-
-							<clay:col
-								cssClass="workflow-definition-upload"
-								size="12"
-							>
-								<liferay-util:buffer
-									var="importFileMark"
-								>
-									<aui:a href="#" id="uploadLink">
-										<%= StringUtil.toLowerCase(LanguageUtil.get(request, "import-a-file")) %>
-									</aui:a>
-								</liferay-util:buffer>
-
-								<liferay-ui:message arguments="<%= importFileMark %>" key="write-your-definition-or-x" translateArguments="<%= false %>" />
-
-								<input accept="application/xml" class="workflow-definition-upload-source" id="<portlet:namespace />upload" type="file" />
-							</clay:col>
-
-							<clay:col
-								cssClass="workflow-definition-content-source-wrapper"
-								id='<%= liferayPortletResponse.getNamespace() + "contentSourceWrapper" %>'
-								size="12"
-							>
-								<div class="workflow-definition-content-source" id="<portlet:namespace />contentEditor"></div>
-							</clay:col>
-						</aui:fieldset>
+					<%-- react:component renders into its placeholder's parent element, so it needs a dedicated wrapper --%>
+					<div>
+						<react:component
+							module="js/DefinitionBuilderLoader.es"
+							props='<%=
+								HashMapBuilder.<String, Object>put(
+									"active", active
+								).put(
+									"cancelURL", cancelURL
+								).put(
+									"canPublish", workflowDefinitionDisplayContext.canPublishWorkflowDefinition()
+								).put(
+									"content", content
+								).put(
+									"defaultLanguageId", defaultTitleLanguageId
+								).put(
+									"displayNames", displayNames
+								).put(
+									"languageIds", languageIds
+								).put(
+									"name", name
+								).put(
+									"portalDefaultLanguageId", LanguageUtil.getLanguageId(LocaleUtil.getDefault())
+								).put(
+									"portletNamespace", liferayPortletResponse.getNamespace()
+								).put(
+									"publishURL", deployWorkflowDefinitionURL
+								).put(
+									"readOnly", false
+								).put(
+									"saveURL", saveWorkflowDefinitionURL
+								).put(
+									"sessionTimeout", session.getMaxInactiveInterval()
+								).put(
+									"translations", translations
+								).put(
+									"version", version
+								).build()
+							%>'
+						/>
 					</div>
 				</div>
-
-				<aui:button-row>
-					<c:if test="<%= workflowDefinitionDisplayContext.canPublishWorkflowDefinition() %>">
-
-						<%
-						String taglibUpdateOnClick = "Liferay.fire('" + liferayPortletResponse.getNamespace() + "publishDefinition');";
-						%>
-
-						<aui:button onClick="<%= taglibUpdateOnClick %>" primary="<%= true %>" value='<%= ((workflowDefinition == null) || !active) ? "publish" : "update" %>' />
-					</c:if>
-
-					<c:if test="<%= (workflowDefinition == null) || !active %>">
-
-						<%
-						String taglibSaveOnClick = "Liferay.fire('" + liferayPortletResponse.getNamespace() + "saveDefinition');";
-						%>
-
-						<aui:button onClick="<%= taglibSaveOnClick %>" value="save" />
-					</c:if>
-				</aui:button-row>
-			</aui:form>
+			</div>
 		</div>
 	</clay:container-fluid>
 </div>
@@ -327,118 +364,7 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 	</c:if>
 </div>
 
-<aui:script use="aui-ace-editor,liferay-workflow-web">
-	var STR_VALUE = 'value';
-
-	var contentEditor = new A.AceEditor({
-		boundingBox: '#<portlet:namespace />contentEditor',
-		height: 600,
-		mode: 'xml',
-		tabSize: 4,
-		width: '100%',
-	}).render();
-
-	contentEditor.set(
-		STR_VALUE,
-		Liferay.Util.formatXML('<%= HtmlUtil.escapeJS(content) %>')
-	);
-
-	var uploadFile = document.getElementById('<portlet:namespace />upload');
-
-	var previousContent = '';
-
-	if (uploadFile) {
-		uploadFile.addEventListener('change', function (evt) {
-			var files = evt.target.files;
-
-			if (files) {
-				var reader = new FileReader();
-
-				reader.onloadend = function (evt) {
-					if (evt.target.readyState == FileReader.DONE) {
-						previousContent = contentEditor.get(STR_VALUE);
-
-						contentEditor.set(STR_VALUE, evt.target.result);
-
-						uploadFile.value = '';
-
-						Liferay.WorkflowWeb.showDefinitionImportSuccessMessage(
-							'<portlet:namespace />'
-						);
-					}
-				};
-
-				reader.readAsText(files[0]);
-			}
-		});
-	}
-
-	var uploadLink = document.getElementById('<portlet:namespace />uploadLink');
-
-	if (uploadLink) {
-		uploadLink.addEventListener('click', function (event) {
-			event.preventDefault();
-
-			uploadFile.click();
-		});
-	}
-
-	var untitledWorkflowTitle = '<liferay-ui:message key="untitled-workflow" />';
-
-	var defaultLanguageId = '<%= themeDisplay.getLanguageId() %>';
-
-	var form = document.<portlet:namespace />fm;
-
-	Liferay.on('<portlet:namespace />publishDefinition', function (event) {
-		var titleElement = Liferay.Util.getFormElement(
-			form,
-			'title_' + defaultLanguageId
-		);
-
-		if (!titleElement) {
-			Liferay.Util.setFormValues(form, {
-				titleElement: '',
-			});
-		}
-
-		Liferay.Util.postForm(form, {
-			data: {
-				content: contentEditor.get(STR_VALUE),
-				titleValue: untitledWorkflowTitle,
-			},
-			url: '<%= deployWorkflowDefinitionURL %>',
-		});
-	});
-
-	Liferay.on('<portlet:namespace />saveDefinition', function (event) {
-		var titleElement = Liferay.Util.getFormElement(
-			form,
-			'title_' + defaultLanguageId
-		);
-
-		if (!titleElement) {
-			Liferay.Util.setFormValues(form, {
-				titleElement: '',
-			});
-		}
-
-		Liferay.Util.postForm(form, {
-			data: {
-				content: contentEditor.get(STR_VALUE),
-				titleValue: untitledWorkflowTitle,
-			},
-			url: '<%= saveWorkflowDefinitionURL %>',
-		});
-	});
-
-	Liferay.on('<portlet:namespace />undoDefinition', function (event) {
-		if (contentEditor) {
-			contentEditor.set(STR_VALUE, previousContent);
-
-			Liferay.WorkflowWeb.showActionUndoneSuccessMessage();
-		}
-	});
-
+<aui:script use="liferay-workflow-web">
 	var duplicateWorkflowTitle = '<liferay-ui:message key="duplicate-workflow" />';
 
 	Liferay.on('<portlet:namespace />duplicateDefinition', function (event) {
@@ -450,16 +376,4 @@ renderResponse.setTitle((workflowDefinition == null) ? LanguageUtil.get(request,
 			'<portlet:namespace />'
 		);
 	});
-
-	var title = document.getElementById('<portlet:namespace />title');
-
-	if (title) {
-		title.addEventListener('keypress', function (event) {
-			var keycode = event.keyCode ? event.keyCode : event.which;
-
-			if (keycode == '13') {
-				event.preventDefault();
-			}
-		});
-	}
 </aui:script>

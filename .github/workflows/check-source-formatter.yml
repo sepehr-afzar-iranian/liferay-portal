@@ -44,7 +44,7 @@ jobs:
               with:
                   fetch-depth: 0
             - id: modules
-              name: Find changed modules # the nearest folder with a build.gradle above each changed file
+              name: Find changed modules # the nearest folder with a build.gradle above each changed file, without the DXP modules, which the portal build leaves out
               run: |
                   tasks=""
                   while read -r file; do
@@ -56,7 +56,7 @@ jobs:
                           fi
                           dir=$(dirname "$dir")
                       done
-                  done < <(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- modules)
+                  done < <(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- modules ':!modules/dxp')
                   tasks=$(printf '%s\n' $tasks | sort -u | xargs)
                   echo "Changed module test tasks: ${tasks:-none}"
                   echo "tasks=$tasks" >> "$GITHUB_OUTPUT"

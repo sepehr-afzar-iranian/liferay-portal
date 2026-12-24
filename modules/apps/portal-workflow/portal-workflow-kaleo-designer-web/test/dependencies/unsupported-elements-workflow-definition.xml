@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+
+<workflow-definition
+	xmlns="urn:liferay.com:liferay-workflow_7.3.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="urn:liferay.com:liferay-workflow_7.3.0 http://www.liferay.com/dtd/liferay-workflow-definition_7_3_0.xsd"
+>
+	<name>Unsupported</name>
+	<version>1</version>
+	<state>
+		<name>start</name>
+		<actions>
+			<action>
+				<name>a</name>
+				<script><![CDATA[println 1]]></script>
+				<script-language>groovy</script-language>
+				<script-required-contexts>ctx</script-required-contexts>
+			</action>
+		</actions>
+		<initial>true</initial>
+		<timers>
+			<timer>
+				<name>t</name>
+				<delay>
+					<duration>1</duration>
+					<scale>day</scale>
+				</delay>
+			</timer>
+		</timers>
+		<transitions>
+			<transition>
+				<name>go</name>
+				<target>review</target>
+				<default>true</default>
+			</transition>
+		</transitions>
+	</state>
+	<task>
+		<name>review</name>
+		<assignments>
+			<user />
+		</assignments>
+		<task-forms>
+			<task-form>
+				<name>f</name>
+				<form-definition>x</form-definition>
+			</task-form>
+		</task-forms>
+		<transitions>
+			<transition>
+				<name>done</name>
+				<target>end</target>
+				<default>true</default>
+			</transition>
+		</transitions>
+	</task>
+	<state>
+		<name>end</name>
+	</state>
+</workflow-definition>

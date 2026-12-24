@@ -386,40 +386,6 @@ AUI.add(
 				submitForm(form);
 			},
 
-			showActionUndoneSuccessMessage() {
-				var successMessage = Liferay.Language.get('action-undone');
-
-				Liferay.Util.openToast({
-					container: document.querySelector('.portlet-column'),
-					message: successMessage,
-					type: 'success',
-				});
-			},
-
-			showDefinitionImportSuccessMessage(namespace) {
-				var undo = Liferay.Language.get('undo');
-
-				var undoEvent = "'" + namespace + "undoDefinition'";
-
-				var undoLink =
-					'<a href="javascript:;" onclick=Liferay.fire(' +
-					undoEvent +
-					'); class="alert-link">' +
-					undo +
-					'</a>';
-
-				var successMessage =
-					Liferay.Language.get('definition-imported-sucessfully') +
-					'&nbsp;';
-
-				successMessage += undoLink;
-
-				Liferay.Util.openToast({
-					container: document.querySelector('.lfr-alert-container'),
-					message: successMessage,
-				});
-			},
-
 			toggleDefinitionLinkEditionMode(event, namespace) {
 				var instance = this;
 

@@ -1,5 +1,12 @@
 {
+    "config": {
+        "imports": {
+            "portal-workflow-kaleo-designer-web": {
+                "/": ">=1.0.0"
+            }
+        }
+    },
     "ignore": [
-        "**/*"
+        "**/main.js"
     ]
 }

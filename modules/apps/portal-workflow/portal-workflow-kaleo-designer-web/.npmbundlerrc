@@ -1,0 +1,17 @@
+{
+	"config": {
+		"imports": {
+			"frontend-js-react-web": {
+				"/": ">=1.0.0"
+			},
+			"frontend-js-web": {
+				"/": ">=1.0.0"
+			}
+		}
+	},
+	"exclude": {
+		"lodash": [
+			"fp/**/*"
+		]
+	}
+}

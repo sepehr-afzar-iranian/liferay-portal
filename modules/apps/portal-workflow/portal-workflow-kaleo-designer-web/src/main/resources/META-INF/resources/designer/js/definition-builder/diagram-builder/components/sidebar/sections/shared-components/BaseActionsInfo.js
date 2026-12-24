@@ -1,0 +1,309 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2000 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+import ClayForm, {ClayInput, ClaySelect} from '@clayui/form';
+import PropTypes from 'prop-types';
+import React, {useEffect} from 'react';
+
+import {sortElements} from '../utils';
+import HelpIcon from './HelpIcon';
+import useUnfinishedFields from './useUnfinishedFields';
+
+const BaseActionsInfo = ({
+	actionTypes,
+	description,
+	executionType,
+	executionTypeInput,
+	executionTypeOptions,
+	name,
+	placeholderName,
+	placeholderScript,
+	priority,
+	script,
+	scriptLanguage,
+	selectedActionType,
+	setDescription,
+	setErrors,
+	setExecutionType,
+	setExecutionTypeOptions,
+	setName,
+	setPriority,
+	setScript,
+	setScriptLanguage,
+	setSelectedActionType,
+	stored,
+	updateActionInfo,
+}) => {
+
+	// Without a name or a script, nothing is stored.
+
+	useUnfinishedFields(
+		setErrors,
+		(!name.trim() || !script.trim()) &&
+			(name !== (stored?.name || '') ||
+				script !== (stored?.script || '') ||
+				description !== (stored?.description || ''))
+	);
+
+	useEffect(() => {
+		if (executionTypeOptions) {
+			sortElements(executionTypeOptions, 'value');
+
+			return function cleanup() {
+				setExecutionTypeOptions(
+					executionTypeOptions.filter(({value}) => {
+						return value !== 'onAssignment';
+					})
+				);
+			};
+		}
+
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	return (
+		<>
+			<ClayForm.Group>
+				<label htmlFor="name">
+					{Liferay.Language.get('name')}
+
+					<span className="ml-1 mr-1 text-warning">*</span>
+				</label>
+
+				<ClayInput
+					id="name"
+					onBlur={() =>
+						updateActionInfo({
+							description,
+							executionType,
+							name,
+							priority,
+							script,
+							scriptLanguage,
+						})
+					}
+					onChange={({target}) => {
+						setName(target.value);
+					}}
+					placeholder={placeholderName}
+					type="text"
+					value={name}
+				/>
+			</ClayForm.Group>
+			<ClayForm.Group>
+				<label htmlFor="description">
+					{Liferay.Language.get('description')}
+				</label>
+
+				<ClayInput
+					id="description"
+					onBlur={() =>
+						updateActionInfo({
+							description,
+							executionType,
+							name,
+							priority,
+							script,
+							scriptLanguage,
+						})
+					}
+					onChange={({target}) => {
+						setDescription(target.value);
+					}}
+					type="text"
+					value={description}
+				/>
+			</ClayForm.Group>
+
+			<ClayForm.Group>
+				<label htmlFor="type">
+					{Liferay.Language.get('type')}
+
+					<span className="ml-1 mr-1 text-warning">*</span>
+				</label>
+
+				<ClaySelect
+					aria-label="Select"
+					className={!selectedActionType ? 'select-placeholder' : ''}
+					defaultValue={scriptLanguage}
+					id="type"
+					onChange={({target}) => {
+						setScriptLanguage(target.value);
+						setSelectedActionType(
+							actionTypes.find(
+								(item) => item.value === target.value
+							)
+						);
+						setScript('');
+					}}
+					onClickCapture={() =>
+						updateActionInfo({
+							description,
+							executionType,
+							name,
+							priority,
+							script,
+							scriptLanguage,
+						})
+					}
+				>
+					<ClaySelect.Option
+						hidden
+						key={0}
+						label={Liferay.Language.get('select-a-script-type')}
+						value="select-a-script-type"
+					/>
+
+					{actionTypes &&
+						actionTypes.map((item, index) => (
+							<ClaySelect.Option
+								className="select-options"
+								key={index + 1}
+								label={item.label}
+								value={item.value}
+							/>
+						))}
+				</ClaySelect>
+			</ClayForm.Group>
+
+			{selectedActionType?.type === 'script' && (
+				<ClayForm.Group>
+					<label htmlFor="script">
+						{Liferay.Language.get('script')}
+
+						<span className="ml-1 mr-1 text-warning">*</span>
+					</label>
+
+					<ClayInput
+						component="textarea"
+						id="script"
+						onBlur={() =>
+							updateActionInfo({
+								description,
+								executionType,
+								name,
+								priority,
+								script,
+								scriptLanguage,
+							})
+						}
+						onChange={({target}) => {
+							setScript(target.value);
+						}}
+						placeholder={placeholderScript}
+						type="text"
+						value={script}
+					/>
+				</ClayForm.Group>
+			)}
+
+			{typeof executionTypeInput !== 'undefined' && (
+				<ClayForm.Group>
+					<label htmlFor="execution-type">
+						{Liferay.Language.get('execution-type')}
+					</label>
+
+					<ClaySelect
+						aria-label="Select"
+						defaultValue={executionType}
+						id="execution-type"
+						onChange={({target}) => {
+							setExecutionType(target.value);
+
+							updateActionInfo({
+								description,
+								executionType: target.value,
+								name,
+								priority,
+								script,
+								scriptLanguage,
+							});
+						}}
+					>
+						{executionTypeOptions &&
+							executionTypeOptions.map((item) => (
+								<ClaySelect.Option
+									key={item.value}
+									label={item.label}
+									value={item.value}
+								/>
+							))}
+					</ClaySelect>
+				</ClayForm.Group>
+			)}
+
+			<ClayForm.Group>
+				<label htmlFor="priority">
+					{Liferay.Language.get('priority')}
+				</label>
+
+				<HelpIcon
+					className="ml-1"
+					message={Liferay.Language.get(
+						'lower-numbers-represent-higher-priority'
+					)}
+				/>
+
+				<ClayInput
+					aria-label="Select"
+					id="priority"
+					onBlur={({target}) => {
+
+						// The schema only allows whole numbers.
+
+						const newValue =
+							target.value &&
+							String(Math.trunc(Number(target.value)));
+
+						setPriority(newValue);
+
+						updateActionInfo({
+							description,
+							executionType,
+							name,
+							priority: newValue,
+							script,
+							scriptLanguage,
+						});
+					}}
+					onChange={({target}) => {
+						const {value: newValue} = target;
+						setPriority(newValue);
+					}}
+					onWheel={(event) => event.target.blur()}
+					type="number"
+					value={priority}
+				/>
+			</ClayForm.Group>
+		</>
+	);
+};
+
+BaseActionsInfo.propTypes = {
+	actionTypes: PropTypes.array,
+	description: PropTypes.string,
+	executionType: PropTypes.string,
+	executionTypeInput: PropTypes.func,
+	executionTypeOptions: PropTypes.array,
+	name: PropTypes.string,
+	placeholderName: PropTypes.string,
+	placeholderScript: PropTypes.string,
+	priority: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+	script: PropTypes.string,
+	scriptLanguage: PropTypes.string,
+	selectedItem: PropTypes.object,
+	setDescription: PropTypes.func,
+	setErrors: PropTypes.func,
+	setExecutionType: PropTypes.func,
+	setExecutionTypeOptions: PropTypes.func,
+	setName: PropTypes.func,
+	setPriority: PropTypes.func,
+	setScript: PropTypes.func,
+	setScriptLanguage: PropTypes.func,
+	stored: PropTypes.object,
+	updateActionInfo: PropTypes.func,
+};
+
+export default BaseActionsInfo;
